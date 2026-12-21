@@ -88,8 +88,8 @@ foreach (var f in files)
     }
     if (quietTest && codeName == "gml_Object_objCoopNet_Step_1")
     {
-        body = body.Replace("if (global.coop_frozen) { exit; }", "if (global.coop_frozen) { if (test_auto == 19) { scrCoopCampaign(); } exit; }")
-            .Replace("scrCoopTeam(keyboard_check(vk_f6))", "scrCoopTeam(keyboard_check(vk_f6) || (test_auto == 19 && floor((qa_command mod 10000000) / 10000) == 18))");
+        body = body.Replace("keyboard_check(ord(\"R\"))", "(keyboard_check(ord(\"R\")) || (test_auto == 19 && qa_command mod 10000000 == 180002))");
+        body = body.Replace("if (global.coop_frozen) { exit; }", "if (global.coop_frozen) { if (test_auto == 19) { scrCoopCampaign(); } exit; }");
         body = body.Replace("scrCoopNetTick();", "scrCoopNetTick();\n    if (test_auto == 19 && qa_command > 0 && floor((qa_command mod 10000000) / 10000) == 12 && !global.coop_wait_restart && qa_tries == 0 && external_call(global.coop_f_wall) - qa_start >= 1900) { scrCoopProbe(12,0,2); }");
         body += "\nif (test_auto == 19 && global.coop_state == 3 && peer_hello) { scrCoopCampaign(); }\n";
     }
@@ -251,6 +251,10 @@ foreach (var line in special)
         "if (global.coop_active && global.coop_role == 1 && !instance_exists(objPlayer) && instance_exists(objPlayerDead)) { speed = 0; exit; }\n" : "";
     if (q[0] == "objBoss2")
     {
+        // Only the intro needs the real player for the checkpoint and dialogue.
+        // Combat states 3 and 4 can use the live guest while the host spectates.
+        waitForActor = "if (global.coop_active && global.coop_role == 1 && !instance_exists(objPlayer) && instance_exists(objPlayerDead) && ((state != 3 && state != 4) || !scrCoopHasTarget())) { speed = 0; exit; }\n";
+        hooks.QueueFindReplace(code, "if (!instance_exists(objPlayer))", "if (!scrCoopHasTarget())");
         hooks.QueueFindReplace(code, "scrPlayerDieMelee();", "scrPlayerDieMelee();\n        if (global.coop_active && scrCoopPartnerAlive()) { speed = 0; exit; }");
         hooks.QueuePrepend(code,"if (global.coop_active && (sprite_index == sprBoss2AttackCleaver || sprite_index == sprBikerAttackCleaver2)) { scrCoopMeleePuppet(6); }\n");
     }

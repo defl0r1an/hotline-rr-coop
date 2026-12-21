@@ -1,6 +1,6 @@
 // Co-op gate for every R (restart) handler, called first in them; returns 1 when the handler must stop.
-// A floor restarts only when both players are dead, and on both PCs together (scrCoopRestartBoth). While co-op
-// is off, or inside scrCoopRestartBoth, it returns 0 and the game's handler runs as usual.
+// Normal keypresses require both deaths. The scripted survivor hold is handled in objCoopNet.
+// In single player or inside scrCoopRestartBoth, run the game's original handler.
 var coop_q;
 if (global.coop_active && !global.coop_restart_ok)
 {
@@ -38,7 +38,7 @@ if (global.coop_active && !global.coop_restart_ok)
         external_call(global.coop_f_end, 1);
         return 1;
     }
-    scrCoopRestartBoth();
+    scrCoopRestartBoth(0);
     return 1;
 }
 return 0;

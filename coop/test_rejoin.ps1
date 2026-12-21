@@ -9,6 +9,7 @@ param(
     [switch]$CombatOnly,
     [switch]$FinishDrop,
     [switch]$PauseDrop,
+    [switch]$ScriptRetry,
     [switch]$DialogueOnly,
     [switch]$PhoneOnly,
     [switch]$VanOnly,
@@ -156,7 +157,7 @@ function Wait-TestLog($runner, [string]$name, [string]$pattern, [int]$count = 1)
 
 $server = $client = $null
 try {
-    if ($Campaign -or $Races -or $Encounters -or $Stress -or $PauseDrop) {
+    if ($Campaign -or $Races -or $Encounters -or $Stress -or $PauseDrop -or $ScriptRetry) {
         . "$PSScriptRoot\tests\Campaign.ps1"
         Invoke-CampaignChecks
         return

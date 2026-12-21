@@ -3,6 +3,7 @@
 image_speed = 0;
 stale = 0;
 p_kind = 0;
+p_retry = 0;
 p_obj = -1;
 t_x = x;
 t_y = y;
@@ -16,7 +17,6 @@ p_skin = 0;
 p_face = -1;
 p_face_frame = 0;
 p_power = 0;
-p_life = 0;
 p_seen_ms = external_call(global.coop_f_time);
 p_maskon = 0;
 p_thr = 0;

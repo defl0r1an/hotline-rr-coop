@@ -6,7 +6,7 @@ Each player plays on their own PC with their own camera. The host controls the g
 
 ## Version 1.2.0 (local build)
 
-Use the same protocol 6 build on both machines. Press **F9** to request a pause or accept your partner's vote. Either player can resume. Hold **F6** near a fallen teammate for 1.1 seconds to revive them. Hold **Tab** for the host's score and kill counters.
+Use the same protocol 7 build on both machines. Press **F9** to request a pause or accept your partner's vote. Either player can resume. Hold **Tab** for the host's score and kill counters.
 
 The host now resolves reliable guest melee samples and tracks the attacker's mask for hits. Both players exchange built-in mask variants and special face frames. A custom skin requires the matching slot on both PCs. A reliable world snapshot repairs missing and stale objects and doors every 4.2 seconds. The ping readout measures the game round trip. Loss is estimated from gaps in player updates.
 
@@ -30,7 +30,7 @@ Close the game on both PCs before updating. Extract the update next to the game 
 - **Story & Dialogue Sync**: Shared dialogue text and animated speaker portraits; picking up ringing phones or talking to NPCs requires both players to be nearby ("WAIT FOR YOUR PARTNER"); host controls advancing and skipping lines.
 - **Boss Floors**: Dedicated handlers for Boss 1/2/4, Jones, Panther, Bodyguard, CEO, Inspector, SWAT, and Waiters.
 - **Vehicles & Exits**: Cars, bikes, vans, stairs, and elevators can be used by either player once the floor is cleared.
-- **Death & spectator camera**. The camera tracks the surviving partner. Hold F6 nearby to help, or reach the next floor. R restarts the floor when both players are dead. In scripted encounters that require a local actor, the host can return beside the living guest after 2.5 seconds.
+- **Death & spectator camera**. A fallen player spectates until the next floor or a shared restart. Press R when both players are dead. If a scripted scene needs the fallen host, the surviving guest can hold R for 1.5 seconds at the on-screen prompt to restart the whole floor.
 
 ## Rejoining a session
 
@@ -48,7 +48,7 @@ Use `-TransitOnly -HostLevel 106`, `141` or `145` for elevator and stair arrival
 
 The broader suites run in two actual game processes with a private test driver.
 
-Use `-HostFPS 60 -ClientFPS 15 -Jitter -LossPct 7` with these suites. The two caps can be reversed. The log records measured frame rates and round-trip delay. `-Jitter` cycles the one-way queue through 25, 75, 175, 400, 100 and 25 ms on a shared clock. Loss affects unreliable datagrams. `-Stress` checks masks, automatic world repair, pause, revive and kill attribution.
+Use `-HostFPS 60 -ClientFPS 15 -Jitter -LossPct 7` with these suites. The two caps can be reversed. The log records measured frame rates and round-trip delay. `-Jitter` cycles the one-way queue through 25, 75, 175, 400, 100 and 25 ms on a shared clock. Loss affects unreliable datagrams. `-Stress` checks masks, automatic world repair, pause, spectator mode, shared restart and kill attribution. `-ScriptRetry` checks a guest-initiated retry in the mansion after host death.
 
 - `-Campaign -LagMs 100 -LossPct 5` checks chapter entries, floor changes, return visits, matching world IDs and the absence of duplicate client AI. See `campaign.csv`.
 - `-Encounters -LagMs 100 -LossPct 5` exercises boss fights and scripted scenes. See `encounters.csv`. In PowerShell, add `-Chapters 124,135` to either suite to select routes by starting room.

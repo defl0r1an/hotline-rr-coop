@@ -23,11 +23,10 @@ lt = external_call(global.coop_f_rf);
 var checkpoint_ammo, checkpoint_weapon;
 checkpoint_ammo = external_call(global.coop_f_rf);
 checkpoint_weapon = external_call(global.coop_f_ri);
-var r_skin, r_power, r_serial, r_life;
+var r_skin, r_power, r_serial;
 r_skin = external_call(global.coop_f_ri);
 r_power = external_call(global.coop_f_ri);
 r_serial = external_call(global.coop_f_ri);
-r_life = external_call(global.coop_f_ri);
 global.coop_ps_in += 1;
 if (!global.coop_active || r != room || k < 0 || k > 2 || (k != 0 && !sprite_exists(spr)) || (lspr >= 0 && !sprite_exists(lspr)))
 {
@@ -69,8 +68,8 @@ pup.p_seen_ms = external_call(global.coop_f_time);
 pup.p_skin = clamp(r_skin,0,11);
 pup.p_face = external_call(global.coop_f_ri);
 pup.p_face_frame = external_call(global.coop_f_rf);
+pup.p_retry = external_call(global.coop_f_ri);
 pup.p_power = r_power;
-pup.p_life = r_life;
 if (k == 2 && pup.p_kind != 2)
 {
     external_call(global.coop_f_log, "partner died in " + room_get_name(room));

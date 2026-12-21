@@ -37,6 +37,7 @@ global.coop_frozen = freeze_now;
 external_call(global.coop_f_freeze,freeze_now);
 if (freeze_now)
 {
+    coop_retry_since = 0;
     coop_had_swat = instance_exists(objSwat);
     coop_frozen_at = coop_clock;
     instance_deactivate_all(true);

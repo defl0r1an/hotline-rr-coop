@@ -37,6 +37,7 @@ if (st != last_state)
     if (st != 3)
     {
         scrCoopPause(-1,0);
+        coop_retry_since = 0;
         global.coop_syncing = 0;
         global.coop_latency = 0;
         global.coop_loss = 0;
@@ -252,10 +253,6 @@ while (t >= 0)
     {
         scrCoopPause(external_call(global.coop_f_ri),1);
     }
-    else if (t == 126 && global.coop_active)
-    {
-        if (external_call(global.coop_f_ri) == global.coop_life) { scrCoopRevive(0); }
-    }
     else if (t == 32)
     {
         scrCoopReadPState();
@@ -323,8 +320,19 @@ while (t >= 0)
         r_done = external_call(global.coop_f_ri);
         if (r_done == room && global.coop_active && (global.coop_role == 1) == (t == 114) && !instance_exists(objPlayer) && instance_exists(objPlayerDead))
         {
-            scrCoopRestartBoth();
+            scrCoopRestartBoth(0);
         }
+    }
+    else if (t == 117 && global.coop_role == 1)
+    {
+        if (external_call(global.coop_f_ri) == room && ready_room == room && scrCoopNeedsHost() && scrCoopPartnerAlive())
+        {
+            scrCoopRestartBoth(1);
+        }
+    }
+    else if (t == 118 && global.coop_role == 2)
+    {
+        if (external_call(global.coop_f_ri) == room && global.coop_active && !global.coop_wait_restart) { scrCoopRestartBoth(1); }
     }
     else if (t == 116)
     {
@@ -402,6 +410,18 @@ if (global.coop_active && ready_room == room && (!global.coop_syncing || global.
 }
 if (coop_thaw) { exit; }
 if (global.coop_frozen) { exit; }
+if (global.coop_role == 2 && global.coop_active && !global.coop_syncing && ready_room == room && instance_exists(objPlayer) && instance_exists(objCoopPuppet) && objCoopPuppet.p_kind == 2 && objCoopPuppet.p_retry && keyboard_check(ord("R")))
+{
+    if (coop_retry_since == 0) { coop_retry_since = coop_clock; }
+    if (coop_clock - coop_retry_since >= 1500)
+    {
+        scrCoopBeginFloor(117);
+        external_call(global.coop_f_wi, room);
+        external_call(global.coop_f_end,1);
+        coop_retry_since = coop_clock;
+    }
+}
+else { coop_retry_since = 0; }
 // Co-op floor state. coop_active gates every co-op patch in the game's own code.
 global.coop_active = 0;
 if (st == 3)
@@ -546,7 +566,6 @@ if (global.coop_active && room == rmSecretSewer && global.hardmode == 1 && ready
 {
     scrCoopJones();
 }
-if (global.coop_active && ready_room == room && !global.coop_syncing) { scrCoopTeam(keyboard_check(vk_f6)); }
 if (global.coop_active && test_auto && test_auto != 19)
 {
     scrCoopTestAuto();

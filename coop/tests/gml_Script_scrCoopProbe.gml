@@ -61,6 +61,32 @@ if (op == 17 && tick == 1 && instance_exists(pl))
     g.direction = 0;
     g.speed = 8;
 }
+if (op == 18 && argument1 == 0)
+{
+    if (instance_exists(objPlayer) || !instance_exists(objPlayerDead)) { qa_event = -1; }
+    if (qa_event == 0 && external_call(global.coop_f_wall) - qa_start >= 3600 && scrCoopPartnerAlive())
+    {
+        external_call(global.coop_f_log,"QA spectator stayed down");
+        qa_event = 1;
+    }
+    if (room == rmPhoneHomUpstairs && qa_event == 1 && instance_exists(objBoss2) && instance_exists(objCoopPuppet))
+    {
+        if (objBoss2.state == 3 || objBoss2.state == 4)
+        {
+            external_call(global.coop_f_log,"QA Biker targeting guest");
+            qa_event = 2;
+        }
+    }
+    if (qa_event == 2 && !instance_exists(objBoss2) && global.done == 1 && scrCoopPartnerAlive())
+    {
+        external_call(global.coop_f_log,"QA guest cleared Biker");
+        qa_event = 3;
+    }
+}
+if (op == 18 && argument1 == 1 && tick == 1)
+{
+    with (objEffector) { event_perform(ev_keypress,ord("R")); }
+}
 if (op == 19 && argument1 == 1)
 {
     if (tick == 1 && host)

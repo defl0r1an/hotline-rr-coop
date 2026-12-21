@@ -62,6 +62,28 @@ function Start-RunPair([int]$level) {
 }
 function Invoke-CampaignChecks {
     $script:qaSerial = 0
+    if ($ScriptRetry) {
+        Start-RunPair 135
+        if (!(Wait-RunPair 'QA floor 135 .* count=1 partner=1')) { throw 'No pair in mansion' }
+        Set-RunMarker
+        Send-RunCommand 2 136
+        if (!(Wait-RunPair 'QA floor 136 .* count=1 partner=1')) { throw 'No pair in main hall' }
+        Set-RunMarker
+        Send-RunCommand 17 0 Host
+        if (!(Wait-RunPair 'partner died in rmMansionMainHall' 8 First)) { throw 'Missing host death' }
+        Send-RunCommand 18 0 Host
+        if (!(Wait-RunPair 'QA spectator stayed down' 8 Host)) { throw 'Missing spectator' }
+        if ((Read-RunLog Host) -match 'floor restart') { throw 'Unrequested restart' }
+        Set-RunMarker
+        Send-RunCommand 18 2 First
+        if (!(Wait-RunPair 'floor restart \(survivor retry\)' 6)) { throw 'Missing accepted retry' }
+        if (!(Wait-RunPair 'QA floor 136 .* count=1 partner=1' 12)) { throw 'Did not restart together' }
+        foreach ($peer in 'Host','First') {
+            if ([regex]::Matches((Read-RunLog $peer),'floor restart').Count -ne 1) { throw "Duplicate retry on $peer" }
+        }
+        Write-Host 'PASS scripted host stays down, survivor requests one shared restart, both alive'
+        return
+    }
     if ($PauseDrop) {
         $level = if ($Chapters.Count) { $Chapters[0] } else { 139 }
         if ($level -notin 139,145) { throw 'PauseDrop requires chapter 139 or 145' }
@@ -93,13 +115,13 @@ function Invoke-CampaignChecks {
             @(16,1,'Host','QA vote pending','First'),
             @(16,1,'First','team paused at frame','Both'),
             @(16,0,'First','team resumed at frame','Both'),
-            @(17,0,'Host','partner died','First'),
-            @(18,0,'First','revived objPlayerMouse scripted=0','Host'),
-            @(17,0,'First','partner died','Host'),
-            @(18,0,'Host','revived objPlayerMouse scripted=0','First'),
             @(19,0,'Both','QA hit attributed','Both'),
             @(19,1,'Both','QA reliable punch','Both'),
-            @(19,2,'Both','QA moving shot','Host')
+            @(19,2,'Both','QA moving shot','Host'),
+            @(17,0,'First','partner died','Host'),
+            @(18,0,'First','QA spectator stayed down','First'),
+            @(17,0,'Host','partner died','First'),
+            @(18,1,'Host','QA floor 96 .* count=1 partner=1','Both')
         )) {
             Set-RunMarker
             Send-RunCommand $step[0] $step[1] $step[2]
@@ -308,9 +330,9 @@ function Invoke-BossChecks {
                 if ($target -eq 111) {
                     Send-RunCommand 17 0 Host
                     if (!(Wait-RunPair 'partner died in rmPhoneHomUpstairs' 7 First)) { throw 'No remote host death at Biker' }
-                    if (!(Wait-RunPair 'revived objPlayerMouse scripted=1' 9 Host)) { throw 'Biker host recovery failed' }
-                    Send-RunCommand 20 0 Host
-                    if (!(Wait-RunPair 'QA Biker resumed' 5 Host)) { throw 'Biker did not resume combat' }
+                    Send-RunCommand 18 0 Host
+                    if (!(Wait-RunPair 'QA spectator stayed down' 8 Host)) { throw 'Host did not stay down at Biker' }
+                    if (!(Wait-RunPair 'QA Biker targeting guest' 3 Host)) { throw 'Biker did not target the survivor' }
                 }
                 if ($target -eq 103 -and !(Wait-RunPair $phase 4 First)) { throw 'Jones locked guest' }
                 if ($target -eq 161 -and !(Wait-RunPair 'client: morgue scene completed' 4 First)) { throw 'Guest morgue state missing' }
@@ -339,6 +361,7 @@ function Invoke-BossChecks {
                     }
                     if ($result -eq 'gone') {
                         if (!(Wait-RunPair "QA removed $nid " 7 First)) { throw "Target $nid still visible" }
+                        if ($target -eq 111 -and !(Wait-RunPair 'QA guest cleared Biker' 5 Host)) { throw 'No solo guest clear' }
                     } elseif (!(Wait-RunPair $result $([math]::Max(32,$limit)) Host)) { throw "Missing $result" }
                 }
                 if ($target -eq 103) {

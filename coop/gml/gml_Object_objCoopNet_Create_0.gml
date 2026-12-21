@@ -1,6 +1,6 @@
 // Persistent co-op controller: pumps SuperRRCoop.dll every frame and draws the status overlay.
-// Protocol 6: reliable swing samples, checkpoint actors, world audits and team controls.
-coop_proto = 6;
+// Protocol 7 lets the survivor request a fresh attempt in host-only encounters.
+coop_proto = 7;
 coop_clock = external_call(global.coop_f_time);
 coop_sample = coop_clock;
 coop_ping_at = 0;
@@ -25,8 +25,7 @@ coop_audit_serial = -1;
 coop_stats_at = 0;
 coop_vote = 0;
 coop_peer_vote = 0;
-coop_rescue = 0;
-coop_boss_wait = 0;
+coop_retry_since = 0;
 coop_last_story = "!";
 coop_qa_jitter = 0;
 coop_qa_phase = -1;

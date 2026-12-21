@@ -75,6 +75,12 @@ if (global.coop_state != 0)
     yy += 20;
     if (global.coop_active)
     {
+        if (global.coop_role == 2 && instance_exists(objPlayer) && instance_exists(objCoopPuppet) && objCoopPuppet.p_kind == 2 && objCoopPuppet.p_retry)
+        {
+            draw_set_color(c_yellow);
+            draw_text(8,yy,"HOST DOWN  HOLD R TO RETRY FLOOR");
+            yy += 20;
+        }
         if (coop_peer_vote || coop_vote)
         {
             draw_set_color(c_yellow);
@@ -97,11 +103,6 @@ if (global.coop_state != 0)
                     if (p_kind == 2) { draw_set_color(c_red); }
                     draw_line(hud_x,hud_y,hud_x-lengthdir_x(12,hud_dir-33),hud_y-lengthdir_y(12,hud_dir-33));
                     draw_line(hud_x,hud_y,hud_x-lengthdir_x(12,hud_dir+33),hud_y-lengthdir_y(12,hud_dir+33));
-                }
-                else if (p_kind == 2 && instance_exists(objPlayer))
-                {
-                    draw_set_color(c_yellow);
-                    draw_text(clamp(hud_x-55,4,view_wview[0]-130),max(42,hud_y-28),"HOLD F6 REVIVE");
                 }
             }
         }

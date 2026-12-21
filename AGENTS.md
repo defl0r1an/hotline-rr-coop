@@ -693,3 +693,19 @@ sends the client back to menu.
   data.win. Eight profile files matched their initial hashes. Local only, no publication.
 - 2026-12-21 — Rechecked -Encounters -Chapters 143 -HostFPS 15 -Jitter -LossPct 10 on the
   final code (144047-789). Guest manhole, both janitors, guest ladder and return to 143 passed.
+- 2026-12-21 — Saved the original 1.2.0 work as bda41b3. User requested no in-floor revival.
+  Removed the key, prompt, timed host recovery, message 126 and its player-state field (protocol 7).
+  Preserve spectating and let Biker use the guest during combat without running host-only intro code.
+- 2026-12-21 — Quiet 150658-632 verified the dead host spectated the guest killing Biker.
+  150745-798 verified a dead guest stayed down, followed by two deaths and a normal shared restart.
+  Added a survivor-only 1.5 s R hold for blocked scripted fights, validated by the host. This
+  restarts the entire attempt. Biker's active combat and ordinary floors keep their usual rules.
+- 2026-12-21 — Quiet -ScriptRetry -ClientFPS 15 -Jitter -LossPct 10 (151220-600) verified
+  host death in the mansion, no automatic retry, a single guest-initiated restart and one body
+  per side with the same four enemy IDs. Updated English and Russian controls for protocol 7.
+- 2026-12-21 — Verified reconnect as spectator and separate new guest (151306-330), Biker solo
+  guest clear (151432-944), stress including guest death and shared restart (151508-570) with
+  protocol 7. The first release write hit a file lock. Rebuild succeeded, 98 entries / 93 hooks.
+  Verified 13 production entries, absence of the removed scripts in data.win, identical binaries
+  in both local copies and both ZIPs, original game hash and eight profile files. Current reports
+  in _dist/v1_2_0_checks/protocol7. Earlier full campaign reports are protocol 6 only.
