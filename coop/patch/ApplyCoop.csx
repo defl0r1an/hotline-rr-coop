@@ -82,10 +82,22 @@ foreach (var f in files)
 {
     var codeName = Path.GetFileNameWithoutExtension(f);
     var body = File.ReadAllText(f);
+    if (quietTest && codeName == "gml_Script_scrCoopReadFire")
+    {
+        body = body.Replace("repeat (steps)", "if (test_auto == 19) { external_call(global.coop_f_log,\"QA received moving bullet steps=\" + string(steps)); }\n    repeat (steps)");
+    }
     if (quietTest && codeName == "gml_Object_objCoopNet_Step_1")
+    {
+        body = body.Replace("if (global.coop_frozen) { exit; }", "if (global.coop_frozen) { if (test_auto == 19) { scrCoopCampaign(); } exit; }")
+            .Replace("scrCoopTeam(keyboard_check(vk_f6))", "scrCoopTeam(keyboard_check(vk_f6) || (test_auto == 19 && floor((qa_command mod 10000000) / 10000) == 18))");
+        body = body.Replace("scrCoopNetTick();", "scrCoopNetTick();\n    if (test_auto == 19 && qa_command > 0 && floor((qa_command mod 10000000) / 10000) == 12 && !global.coop_wait_restart && qa_tries == 0 && external_call(global.coop_f_wall) - qa_start >= 1900) { scrCoopProbe(12,0,2); }");
         body += "\nif (test_auto == 19 && global.coop_state == 3 && peer_hello) { scrCoopCampaign(); }\n";
+    }
     if (quietTest && codeName == "gml_Object_objCoopNet_Create_0")
-        body += "\nqa_command = -1; qa_tick = 0; qa_seen = -1; qa_prev = -1; qa_event = 0; qa_room = -1; qa_wait = 0; qa_tries = 0;\n";
+    {
+        body += "\ns = external_call(global.coop_f_cfg, \"qa_cap\"); if (s != \"\") { global.coop_cap = clamp(real(s),15,60); } coop_qa_jitter = external_call(global.coop_f_cfg,\"qa_jitter\") == \"1\";\n";
+        body += "\nqa_command = -1; qa_tick = 0; qa_seen = -1; qa_prev = -1; qa_event = 0; qa_room = -1; qa_wait = 0; qa_tries = 0; qa_before_shot = -1;\n";
+    }
     group.QueueReplace(codeName, body);
 }
 var r1 = group.Import();
@@ -103,6 +115,15 @@ string BoundCode(string objName, string eventName, uint subtype)
 }
 
 var hooks = new CodeImportGroup(Data) { ThrowOnNoOpFindReplace = true };
+// Capture the original animated mask after the local Draw event has evaluated it.
+foreach (var entry in new[] { "gml_Script_scrDrawRasmusMask", "gml_Script_script487", "gml_Script_script525" })
+{
+    var src = File.ReadAllText(Path.Combine(root,"decompiled","CodeEntries",entry + ".gml"));
+    var matches = System.Text.RegularExpressions.Regex.Matches(src,@"draw_sprite_ext\((.+?), (.+?), x \+ maddx \+ 1, y \+ maddy \+ 1,");
+    if (matches.Count == 0) throw new Exception("Missing special mask draw in " + entry);
+    foreach (System.Text.RegularExpressions.Match m in matches)
+        hooks.QueueFindReplace(entry,m.Value,"if (global.coop_active) { global.coop_face_mask = global.maskindex; global.coop_face_time = external_call(global.coop_f_time); global.coop_face = " + m.Groups[1].Value + "; global.coop_face_frame = " + m.Groups[2].Value + "; }\n" + m.Value);
+}
 // Restoring a spectator is not a new death. Preserve the rest of the original Create event.
 hooks.QueueRegexFindReplace(BoundCode("objPlayerDead", "Create", 0),
     @"scrAchievementSet\(""First Time\?""\);[\s\S]*?ini_close\(\);",
@@ -149,6 +170,18 @@ foreach (var f in hookFiles)
         default: throw new Exception("unknown hook mode in " + f);
     }
     ScriptMessage($"hook {p[3]} -> {code}");
+}
+// Use the attacker's mask at impact and attribute only the kills confirmed by the game.
+var shots = new[] { "objEnemy","objDogPatrol","objDogPatrolOld","objEHideM16","objFatmanEating",
+    "objEnemyPhone","objESubwayStatic","objFatmanShit","objEnemyAmbush","objFatmanTelephone","objEnemyOld",
+    "objKnockedOut","objHobo","objPolice","objWaiterStationary","objWaiter" };
+foreach (var code in shots.Select(o => BoundCode(o,"Collision",208)).Distinct().Append(BoundCode("objWeaponThrow","Step",0)))
+{
+    var src = File.ReadAllText(Path.Combine(root,"decompiled","CodeEntries",code + ".gml"));
+    var source = code == BoundCode("objWeaponThrow","Step",0) ? "global.my_id" : "other.id";
+    if (src.Contains("global.maskindex"))
+        hooks.QueueRegexFindReplace(code,@"\bglobal\.maskindex\b","scrCoopShotMask(" + source + ")");
+    hooks.QueueFindReplace(code,"global.kills += 1;","global.kills += 1;\nif (global.coop_active && global.coop_role == 1 && ds_map_exists(global.coop_net_ids," + source + ")) { global.coop_guest_delta += 1; }");
 }
 // Enemy AI retargeting (see ai_retarget.txt and scrCoopTarget).
 var aiScripts = File.ReadAllLines(Path.Combine(root, "coop", "patch", "ai_retarget.txt"))
@@ -214,7 +247,14 @@ foreach (var line in special)
     if (System.Text.RegularExpressions.Regex.IsMatch(src, rf)) hooks.QueueRegexFindReplace(code, rf, "global.coop_tinst.$1");
     if (parts2[1] == "full" && src.Contains("instance_exists(objPlayer)"))
         hooks.QueueRegexFindReplace(code, @"\binstance_exists\(objPlayer\)", "scrCoopHasTarget()");
-    hooks.QueuePrepend(code, "scrCoopTarget();\n");
+    var waitForActor = parts2[1] == "keepguards" ?
+        "if (global.coop_active && global.coop_role == 1 && !instance_exists(objPlayer) && instance_exists(objPlayerDead)) { speed = 0; exit; }\n" : "";
+    if (q[0] == "objBoss2")
+    {
+        hooks.QueueFindReplace(code, "scrPlayerDieMelee();", "scrPlayerDieMelee();\n        if (global.coop_active && scrCoopPartnerAlive()) { speed = 0; exit; }");
+        hooks.QueuePrepend(code,"if (global.coop_active && (sprite_index == sprBoss2AttackCleaver || sprite_index == sprBikerAttackCleaver2)) { scrCoopMeleePuppet(6); }\n");
+    }
+    hooks.QueuePrepend(code, waitForActor + "scrCoopTarget();\n");
 }
 ScriptMessage($"AI retarget (special): {special.Length} events");
 

@@ -2,8 +2,13 @@
 param(
     [ValidateRange(0, 500)][int]$LagMs = 80,
     [ValidateRange(0, 30)][int]$LossPct = 5,
+    [ValidateRange(15,60)][int]$HostFPS = 60,
+    [ValidateRange(15,60)][int]$ClientFPS = 60,
+    [switch]$Jitter,
     [ValidateRange(1024, 65535)][int]$Port = 27526,
     [switch]$CombatOnly,
+    [switch]$FinishDrop,
+    [switch]$PauseDrop,
     [switch]$DialogueOnly,
     [switch]$PhoneOnly,
     [switch]$VanOnly,
@@ -15,6 +20,7 @@ param(
     [switch]$Campaign,
     [int[]]$Chapters = @(),
     [switch]$Races,
+    [switch]$Stress,
     [switch]$Encounters,
     [switch]$JacketLoss,
     [switch]$Scenario,
@@ -110,6 +116,8 @@ test_level=$level
 test_auto=$scenario
 test_target=$TestTarget
 qa_command=0
+qa_cap=$(if ($role -eq 'host') { $HostFPS } else { $ClientFPS })
+qa_jitter=$([int]$Jitter.IsPresent)
 netsim_lag=$LagMs
 netsim_loss=$LossPct
 "@
@@ -148,7 +156,7 @@ function Wait-TestLog($runner, [string]$name, [string]$pattern, [int]$count = 1)
 
 $server = $client = $null
 try {
-    if ($Campaign -or $Races -or $Encounters) {
+    if ($Campaign -or $Races -or $Encounters -or $Stress -or $PauseDrop) {
         . "$PSScriptRoot\tests\Campaign.ps1"
         Invoke-CampaignChecks
         return
@@ -297,6 +305,19 @@ try {
             Start-Sleep -Milliseconds 80
         }
         foreach ($name in 'Host','Client') { Get-Content "$run\$name\coop_log.txt" -Tail 35 }
+        return
+    }
+    if ($FinishDrop) {
+        $server = Start-TestRunner Host host 121 3
+        Wait-TestLog $server Host 'hosting on UDP port'
+        $client = Start-TestRunner First join 121 3
+        Wait-TestLog $server Host 'host: partner finished knocked-out'
+        Stop-TestRunner $client
+        Wait-TestLog $server Host 'restored interrupted finish'
+        $client = Start-TestRunner Second join 121 3
+        Wait-TestLog $client Second 'resume: restored'
+        Wait-TestLog $client Second 'beat rmOfficeEntrance active=1 .*knocked=1'
+        if ((Get-Content "$run\Host\coop_log.txt" -Raw) -match 'test: host received CORPSE') { throw 'Duplicate corpse after interrupted finish' }
         return
     }
     if ($CombatOnly) {

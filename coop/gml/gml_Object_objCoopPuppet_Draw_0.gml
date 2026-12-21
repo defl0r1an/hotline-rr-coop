@@ -32,7 +32,7 @@ if (sprite_index == sprPWalkThrow && f >= 0 && f < 9)
     draw_sprite_ext(sprThrowWeapons, p_thr, tx + 1, ty + 1, image_xscale, image_yscale, p_ang + lengthdir_x(20, 360 * image_index * 0.125), c_black, 0.5);
     draw_sprite_ext(sprThrowWeapons, p_thr, tx, ty, image_xscale, image_yscale, p_ang + lengthdir_x(20, 360 * image_index * 0.125), image_blend, image_alpha);
 }
-// Mask: same placement as scrDrawMask, with the partner's mask and the default skin (custom skins are per PC).
+// Only resolve a custom slot when the receiving PC has the texture for this pose.
 if (p_maskon == 1 && p_mask > 0 && f >= 0 && f < 64 && !(sprite_index == sprPMaskSlip && image_index < 2))
 {
     itype = "Mask";
@@ -44,10 +44,28 @@ if (p_maskon == 1 && p_mask > 0 && f >= 0 && f < 64 && !(sprite_index == sprPMas
     dist = point_distance(0, 0, maskaddx[f], maskaddy[f] * p_left);
     mx = lengthdir_x(dist, mdir);
     my = lengthdir_y(dist, mdir);
-    ms = scrGetMaskSkin(p_mask, 0, itype);
+    var face_index, slot, variants;
+    slot = p_skin;
+    if (slot >= 2)
+    {
+        slot = 0;
+        if (ds_list_size(global.skins) > p_mask)
+        {
+            variants = ds_list_find_value(global.skins,p_mask);
+            if (ds_list_size(variants) > p_skin - 2 && ds_map_exists(ds_list_find_value(variants,p_skin-2),itype)) { slot = p_skin; }
+        }
+    }
+    ms = scrGetMaskSkin(p_mask,slot,itype);
+    face_index = p_mask;
+    if (slot >= 2) { face_index = 0; }
+    if (p_face >= 0 && sprite_exists(p_face) && p_skin < 2 && (p_mask == 1 || p_mask == 21 || p_mask == 27))
+    {
+        ms = p_face;
+        face_index = p_face_frame;
+    }
     if (sprite_exists(ms))
     {
-        draw_sprite_ext(ms, p_mask, x + mx + 1, y + my + 1, image_xscale, image_yscale, p_ang, c_black, 0.25);
-        draw_sprite_ext(ms, p_mask, x + mx, y + my, image_xscale, image_yscale, p_ang, image_blend, image_alpha);
+        draw_sprite_ext(ms, face_index, x + mx + 1, y + my + 1, image_xscale, image_yscale, p_ang, c_black, 0.25);
+        draw_sprite_ext(ms, face_index, x + mx, y + my, image_xscale, image_yscale, p_ang, image_blend, image_alpha);
     }
 }

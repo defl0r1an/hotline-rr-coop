@@ -7,6 +7,8 @@ with (objDoorV)
         external_call(global.coop_f_wi, room);
         external_call(global.coop_f_wi, round(x));
         external_call(global.coop_f_wi, round(y));
+        external_call(global.coop_f_wi, global.coop_serial);
+        external_call(global.coop_f_wi, object_index);
         external_call(global.coop_f_wf, image_angle);
         external_call(global.coop_f_wf, swingspeed);
         external_call(global.coop_f_end, other.coop_snapshot);

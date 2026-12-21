@@ -11,9 +11,14 @@ function Read-RunLog([string]$name) {
 function Send-RunCommand([int]$action,[int]$target,[string]$peer='Host') {
     $script:qaSerial++
     $command = $script:qaSerial * 10000000 + $action * 10000 + $target
-    foreach ($side in @('Host','First')) {
+    $startMs = [Environment]::TickCount64
+    $participants = if ($peer -eq 'Second') { @('Second') } else { @('Host','First') }
+    foreach ($side in $participants) {
         if ($peer -eq 'Both' -or $peer -eq $side) {
             $file = "$run\$side\coop.ini"
+            if ($action -in 11,12 -and $startMs) {
+                if (![TestWindows]::WritePrivateProfileString("coop","qa_start","$startMs",$file)) { throw "Cannot sync $side" }
+            }
             if (![TestWindows]::WritePrivateProfileString("coop","qa_command","$command",$file)) {
                 throw "Could not send test command to $side"
             }
@@ -57,6 +62,69 @@ function Start-RunPair([int]$level) {
 }
 function Invoke-CampaignChecks {
     $script:qaSerial = 0
+    if ($PauseDrop) {
+        $level = if ($Chapters.Count) { $Chapters[0] } else { 139 }
+        if ($level -notin 139,145) { throw 'PauseDrop requires chapter 139 or 145' }
+        $actor = if ($level -eq 139) { 'objPlayerBiker' } else { 'objPlayerGriffin' }
+        Start-RunPair $level
+        if (!(Wait-RunPair "QA floor $level .*body=$actor count=1 partner=1")) { throw "No live pair on $level" }
+        Send-RunCommand 15 3 Both
+        if (!(Wait-RunPair 'QA checkpoint ammo=1' 9 Host)) { throw 'Guest loadout did not reach host' }
+        Send-RunCommand 16 1 Both
+        if (!(Wait-RunPair 'team paused at frame')) { throw 'No pause before disconnect' }
+        Stop-TestRunner $script:client
+        Wait-TestLog $script:server Host 'team resumed at frame'
+        if ((Read-RunLog Host) -notmatch 'team paused at frame (\d+)[\s\S]*team resumed at frame \1\b') { throw 'Host advanced during pause' }
+        $script:client = Start-TestRunner Second join 0 19
+        Wait-TestLog $script:client Second "resume: restored special actor $actor"
+        Wait-TestLog $script:client Second "QA floor $level .*body=$actor count=1 partner=1"
+        Send-RunCommand 15 4 Second
+        Wait-TestLog $script:client Second 'QA restored ammo=1'
+        if ((Read-RunLog Host) -match 'team resumed at frame[\s\S]*ROOM sent: room -1') { throw 'Host returned to menu' }
+        return
+    }
+    if ($Stress) {
+        Start-RunPair 96
+        if (!(Wait-RunPair 'QA floor 96 .* count=1 partner=1')) { throw 'No live pair on 96' }
+        foreach ($step in @(
+            @(4,0,'Both','QA action 4 prepared','Both'),
+            @(15,1,'Both','QA masks ok','Both'),
+            @(15,2,'First','QA audit ok','First'),
+            @(16,1,'Host','QA vote pending','First'),
+            @(16,1,'First','team paused at frame','Both'),
+            @(16,0,'First','team resumed at frame','Both'),
+            @(17,0,'Host','partner died','First'),
+            @(18,0,'First','revived objPlayerMouse scripted=0','Host'),
+            @(17,0,'First','partner died','Host'),
+            @(18,0,'Host','revived objPlayerMouse scripted=0','First'),
+            @(19,0,'Both','QA hit attributed','Both'),
+            @(19,1,'Both','QA reliable punch','Both'),
+            @(19,2,'Both','QA moving shot','Host')
+        )) {
+            Set-RunMarker
+            Send-RunCommand $step[0] $step[1] $step[2]
+            if (!(Wait-RunPair $step[3] 14 $step[4])) {
+                Write-Host ([TestWindows]::Describe($script:server)) ([TestWindows]::Describe($script:client))
+                throw "Stress failed $step"
+            }
+            if ($step[3] -eq 'team paused at frame') { Start-Sleep -Milliseconds 1600 }
+            if ($step[3] -eq 'QA moving shot' -and ((Read-RunLog Host) -notmatch 'QA received moving bullet steps=[1-5][\s\S]*QA moving shot' -or (Read-RunLog First) -notmatch 'QA fired moving bullet')) {
+                throw 'No advancing shot before kill'
+            }
+            if ($step[3] -eq 'team resumed at frame') {
+                foreach ($peer in 'Host','First') {
+                    $text = Read-RunLog $peer
+                    if ($text -notmatch 'team paused at frame (\d+)[\s\S]*team resumed at frame \1\b') { throw "$peer moved during pause" }
+                    if ($text -match 'team resumed at frame[\s\S]*ROOM (sent: room|from host: room) -1') { throw "Unwanted reset on $peer" }
+                }
+            }
+            Write-Host "PASS $step"
+        }
+        foreach ($peer in 'Host','First') {
+            if ((Read-RunLog $peer) -match 'team resumed at frame[\s\S]*ROOM (sent: room|from host: room) -1') { throw "Unexpected menu after resume on $peer" }
+        }
+        return
+    }
     if ($Races) { Invoke-RaceChecks; return }
     if ($Encounters) { Invoke-BossChecks; return }
     $routes = [ordered]@{
@@ -237,6 +305,13 @@ function Invoke-BossChecks {
                 }
                 $limit = if ($target -eq 103) { 65 } elseif ($target -eq 136) { 45 } else { 26 }
                 if ($phase -and !(Wait-RunPair $phase $limit Host)) { throw "No phase $phase" }
+                if ($target -eq 111) {
+                    Send-RunCommand 17 0 Host
+                    if (!(Wait-RunPair 'partner died in rmPhoneHomUpstairs' 7 First)) { throw 'No remote host death at Biker' }
+                    if (!(Wait-RunPair 'revived objPlayerMouse scripted=1' 9 Host)) { throw 'Biker host recovery failed' }
+                    Send-RunCommand 20 0 Host
+                    if (!(Wait-RunPair 'QA Biker resumed' 5 Host)) { throw 'Biker did not resume combat' }
+                }
                 if ($target -eq 103 -and !(Wait-RunPair $phase 4 First)) { throw 'Jones locked guest' }
                 if ($target -eq 161 -and !(Wait-RunPair 'client: morgue scene completed' 4 First)) { throw 'Guest morgue state missing' }
                 if ($target -eq 144) {

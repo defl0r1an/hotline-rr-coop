@@ -9,6 +9,13 @@ dest = token mod 10000;
 if (token != qa_command)
 {
     qa_command = token;
+    qa_start = external_call(global.coop_f_wall);
+    if (op == 11 || op == 12)
+    {
+        var sync_ms;
+        sync_ms = external_call(global.coop_f_cfg,"qa_start");
+        if (sync_ms != "") { qa_start = real(sync_ms); }
+    }
     qa_tick = 0;
     qa_event = 0;
     qa_tries = 0;
@@ -16,6 +23,9 @@ if (token != qa_command)
 }
 qa_tick += 1;
 tick = qa_tick;
+if (op == 16 && tick == 1) { scrCoopPause(dest,0); }
+if (global.coop_frozen) { exit; }
+if (coop_peer_vote && !coop_vote && (tick mod 5) == 0) { external_call(global.coop_f_log,"QA vote pending"); }
 if (op == 1 && host && tick == 1 && (room == rmMenu || global.level != (dest mod 1000)))
 {
     seq = floor(dest / 1000);
@@ -80,7 +90,7 @@ if (qa_wait == 14 || (qa_wait mod 75) == 0)
 {
     external_call(global.coop_f_log, "QA watch " + string(room) + " tick=" + string(qa_wait) + " body=" + qa_body + " peer=" + string(qa_kind) + " mask=" + string(instance_number(objMaskMenu)) + " enemies=" + string(instance_number(objEnemy)) + " ghosts=" + string(instance_number(objCoopEnt)) + " boss=" + string(instance_number(objBoss)) + " dialog=" + string(instance_number(objPhoneConversation)));
 }
-if (qa_wait >= 23 && !instance_exists(objMaskMenu) && qa_seen != room && instance_exists(body) && instance_exists(partner) && (qa_kind == 1 || room == rmHospitalCutscene) && body.sprite_index != sprPMaskSlip)
+if (qa_wait >= 23 && !global.coop_syncing && !instance_exists(objMaskMenu) && qa_seen != room && instance_exists(body) && instance_exists(partner) && (qa_kind == 1 || room == rmHospitalCutscene) && body.sprite_index != sprPMaskSlip)
 {
     qa_seen = room;
     qa_ids = "";

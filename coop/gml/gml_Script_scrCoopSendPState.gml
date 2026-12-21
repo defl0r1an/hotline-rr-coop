@@ -1,6 +1,7 @@
 // Every End Step on a co-op floor (called by objCoopNet): how this PC's player looks right now.
 // PSTATE (32): room i, kind i (0 hidden, 1 body, 2 corpse), obj i, spr i, legspr i, mask i, maskon i, throwidx i,
-//              w4(x, y, img, ang), w4(left, xscale, yscale, alpha), w4(legimg, legdir, light, ammo), weapon i.
+//              w4(x, y, img, ang), w4(left, xscale, yscale, alpha), w4(legimg, legdir, light, ammo), weapon i,
+//              skin i, power i, sequence i, life i, special mask sprite i, face frame f.
 // The player instance is recreated after every execution/window/stairs, so it is looked up each frame.
 // variable_local_exists crashes this runner build, so the detailed look is read only from objPlayerMouse and only
 // variables its Create sets (legsprite is assigned in its Draw, so it is derived here with the same rule).
@@ -112,6 +113,24 @@ if (s_kind == 1 && s_obj == objPlayerHospital)
     s_legspr = 173;
     if (coop_p.myspeed == 2.5) { s_legspr = 2783; }
 }
+var s_skin, s_action, s_name;
+s_skin = 0;
+s_action = 0;
+if (s_kind == 1)
+{
+    if (s_maskon && global.maskindex > 0 && global.maskindex <= 27)
+    {
+        s_skin = global.selectskin[global.maskindex];
+    }
+    if (s_obj == objPlayerMouse || s_obj == objPlayerBiker || s_obj == objPlayerGriffin) { global.coop_actor = s_obj; }
+    if (s_obj == objPlayerBiker || s_obj == objPlayerGriffin) { s_ammo = coop_p.ammo; }
+    if (global.coop_role == 2 && sprite_exists(s_spr))
+    {
+        s_name = sprite_get_name(s_spr);
+        s_action = string_pos("Attack",s_name) > 0 || s_spr == sprPPushing || s_spr == sprPSkippyPunch || s_spr == sprPSprintChainsaw;
+    }
+}
+global.coop_serial += 1;
 scrCoopBeginFloor(32);
 external_call(global.coop_f_wi, room);
 external_call(global.coop_f_wi, s_kind);
@@ -125,5 +144,24 @@ external_call(global.coop_f_w4, s_x, s_y, s_img, s_ang);
 external_call(global.coop_f_w4, s_left, s_xs, s_ys, s_al);
 external_call(global.coop_f_w4, s_legimg, s_legdir, s_light, s_ammo);
 external_call(global.coop_f_wi, s_weapon);
+external_call(global.coop_f_wi, s_skin);
+external_call(global.coop_f_wi, global.powerIgel);
+external_call(global.coop_f_wi, global.coop_serial);
+external_call(global.coop_f_wi, global.coop_life);
+if (global.coop_face_mask == global.maskindex && s_skin < 2 && coop_clock - global.coop_face_time < 180)
+{
+    external_call(global.coop_f_wi,global.coop_face);
+    external_call(global.coop_f_wf,global.coop_face_frame);
+}
+else { external_call(global.coop_f_wi,-1); external_call(global.coop_f_wf,0); }
 external_call(global.coop_f_end, 0);
+if (s_action)
+{
+    scrCoopBeginFloor(122);
+    external_call(global.coop_f_wi,s_spr);
+    external_call(global.coop_f_w4,s_x,s_y,s_img,s_ang);
+    external_call(global.coop_f_w4,s_left,global.maskindex,global.powerIgel,s_ammo);
+    external_call(global.coop_f_wi,global.EnergieSkippyGun);
+    external_call(global.coop_f_end,1);
+}
 global.coop_ps_out += 1;

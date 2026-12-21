@@ -3,6 +3,30 @@
 // SuperRRCoop.dll is missing, and the game is built with "error on uninitialised variables".
 global.coop_dll = 0;
 global.coop_active = 0;
+global.coop_syncing = 0;
+global.coop_latency = 0;
+global.coop_jitter = 0;
+global.coop_loss = 0;
+global.coop_tick_ms = 17;
+global.coop_cap = 60;
+global.coop_frozen = 0;
+global.coop_host_kills = 0;
+global.coop_guest_kills = 0;
+global.coop_score = 0;
+global.coop_guest_delta = 0;
+global.coop_stats_level = -1;
+global.coop_prev_kills = 0;
+global.coop_story = "";
+global.coop_scene = "";
+global.coop_life = 0;
+global.coop_actor = -1;
+global.coop_face = -1;
+global.coop_face_frame = 0;
+global.coop_face_mask = -1;
+global.coop_face_time = -1000;
+global.coop_serial = 0;
+global.coop_repair = ds_map_create();
+global.coop_versions = ds_map_create();
 global.coop_claim_seq = 0;
 scrCoopClearClaim();
 global.coop_role = 0;
@@ -82,6 +106,9 @@ global.coop_f_end = external_define(d, "coop_end", dll_cdecl, ty_real, 1, ty_rea
 global.coop_f_flush = external_define(d, "coop_flush", dll_cdecl, ty_real, 0);
 global.coop_f_poll = external_define(d, "coop_poll", dll_cdecl, ty_real, 0);
 global.coop_f_next = external_define(d, "coop_next", dll_cdecl, ty_real, 0);
+global.coop_f_wall = external_define(d, "coop_wall", dll_cdecl, ty_real, 0);
+global.coop_f_freeze = external_define(d, "coop_freeze", dll_cdecl, ty_real, 1, ty_real);
+external_call(global.coop_f_freeze,0);
 global.coop_f_ri = external_define(d, "coop_ri", dll_cdecl, ty_real, 0);
 global.coop_f_rf = external_define(d, "coop_rf", dll_cdecl, ty_real, 0);
 global.coop_f_rd = external_define(d, "coop_rd", dll_cdecl, ty_real, 0);
@@ -103,6 +130,8 @@ if (external_call(global.coop_f_boot_count) == 1)
     global.level = 0;
     global.sequence = 0;
     global.hardmode = 0;
+    global.EnergieSkippyGun = 2;
+    global.powerIgel = 0;
     global.title = "";
     global.pretitle = "";
     global.my_id = noone;  // the game assigns it during play; the host saves/restores it around puppet melee

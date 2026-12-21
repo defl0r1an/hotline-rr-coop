@@ -5,7 +5,7 @@ if (!global.coop_active)
     exit;
 }
 // Hide the partner if their updates stop (1.5 s); objCoopNet removes the puppet on room changes.
-stale += 1;
+stale = (external_call(global.coop_f_time) - p_seen_ms) * 0.06;
 if (coop_hit_cd > 0)
 {
     coop_hit_cd -= 1;
@@ -21,8 +21,10 @@ if (point_distance(x, y, t_x, t_y) > 48)
 }
 else
 {
-    x += (t_x - x) * 0.5;
-    y += (t_y - y) * 0.5;
+    var mixrate;
+    mixrate = clamp(global.coop_tick_ms / (32 + min(32,global.coop_jitter * 0.2)),0.23,0.94);
+    x += (t_x - x) * mixrate;
+    y += (t_y - y) * mixrate;
 }
 // Fields the special enemies read (see Create).
 myxspeed = x - xprevious;
@@ -35,17 +37,11 @@ if (sprite_index != last_sprite && sprite_index >= 0)
     scrUpdateMaskPos(sprite_index);
     last_sprite = sprite_index;
 }
-// Host: the partner's melee. Their attack sprite/frame arrive in PSTATE; the game's own melee logic runs as this
-// puppet (hits, knock-downs, kills and score happen on the host's real enemies). global.my_id is the game's
-// "current player" and is restored afterwards.
+// Only reliable swing samples deal damage. A stalled pose must not hit once per host frame.
 if (global.coop_role == 1 && p_kind == 1 && sprite_index >= 0)
 {
-    coop_saved_my_id = global.my_id;
     dir = p_ang;
     left = p_left;
-    scrCoopPuppetAttack();
-    scrCoopPuppetPunch();
-    global.my_id = coop_saved_my_id;
     speed = 0;
     friction = 0;
 }

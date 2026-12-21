@@ -16,7 +16,7 @@ if (global.coop_role == 1 && argument0 == 71)
         if (allowed)
         {
             global.coop_claim = nid;
-            global.coop_claim_time = 180;
+            global.coop_claim_time = external_call(global.coop_f_time) + 3600;
             global.coop_claim_action = op;
             global.coop_claim_seq = seq;
         }

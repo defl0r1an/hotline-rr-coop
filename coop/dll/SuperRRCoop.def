@@ -28,6 +28,8 @@ EXPORTS
     coop_flush
     coop_poll
     coop_next
+    coop_freeze
+    coop_wall
     coop_ri
     coop_rf
     coop_rd

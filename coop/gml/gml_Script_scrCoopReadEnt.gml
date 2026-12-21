@@ -5,6 +5,9 @@
 var r, nid, mode, spr, lspr, px, py, img, ang, xs, ys, al, limg, g, obj;
 r = external_call(global.coop_f_ri);
 nid = external_call(global.coop_f_ri);
+var revision, baseline;
+revision = external_call(global.coop_f_ri);
+baseline = external_call(global.coop_f_ri);
 mode = external_call(global.coop_f_ri);
 spr = external_call(global.coop_f_ri);
 lspr = external_call(global.coop_f_ri);
@@ -32,10 +35,25 @@ if (mode == 1 && lspr >= 0 && !sprite_exists(lspr))
 {
     exit;
 }
+if (baseline)
+{
+    if (!ds_map_exists(global.coop_repair,nid)) { ds_map_add(global.coop_repair,nid,1); }
+    // Never re-create a locally consumed weapon from an in-flight snapshot.
+    if (ds_map_exists(global.coop_gone,nid) && external_call(global.coop_f_time) - ds_map_find_value(global.coop_gone,nid) > 3500)
+    {
+        ds_map_delete(global.coop_gone,nid);
+    }
+}
 if (ds_map_exists(global.coop_gone, nid))
 {
     exit;  // picked up / finished here; the host's removal is on its way
 }
+if (ds_map_exists(global.coop_versions,nid))
+{
+    if (ds_map_find_value(global.coop_versions,nid) > revision) { exit; }
+    ds_map_replace(global.coop_versions,nid,revision);
+}
+else { ds_map_add(global.coop_versions,nid,revision); }
 g = noone;
 if (ds_map_exists(global.coop_ents, nid))
 {
@@ -45,6 +63,11 @@ if (ds_map_exists(global.coop_ents, nid))
         ds_map_delete(global.coop_ents, nid);
         g = noone;
     }
+}
+if (g == noone)
+{
+    if (baseline) { coop_repaired += 1; }
+    ds_list_add(coop_ent_list_prev,nid);
 }
 if (mode == 6)
 {
@@ -121,6 +144,7 @@ if (g == noone)
     }
 }
 g.stale = 0;
+g.last_update_ms = external_call(global.coop_f_time);
 g.mode = mode;
 g.t_x = px;
 g.t_y = py;

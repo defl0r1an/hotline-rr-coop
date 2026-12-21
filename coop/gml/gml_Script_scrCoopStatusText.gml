@@ -25,7 +25,8 @@ if (st == 3)
     {
         t += " TO " + string_upper(global.coop_partner);
     }
-    return t + " - PING " + string(external_call(global.coop_f_rtt)) + " MS";
+    if (global.coop_latency <= 0) { return t + " - PING " + string(external_call(global.coop_f_rtt)) + " MS"; }
+    return t + "  " + string(round(global.coop_latency)) + " MS  JITTER " + string(round(global.coop_jitter)) + "  LOSS " + string(global.coop_loss) + "%";
 }
 if (st == 4)
 {

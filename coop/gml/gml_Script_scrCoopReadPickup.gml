@@ -26,6 +26,14 @@ if (argument0 == 66 && (nid.object_index == objWeapon || nid.object_index == obj
 if (argument0 == 67 && (nid.object_index == objKnockedOut || nid.object_index == objFatKnockedOut || nid.object_index == objSubwayKnockedOut))
 {
     external_call(global.coop_f_log, "host: partner finished knocked-out " + string(nid));
+    // Taking a shield also removes the target. Count the kill only when a corpse arrives.
+    coop_pending_finish = 1;
+    coop_finish_obj = nid.object_index;
+    coop_finish_type = nid.type;
+    coop_finish_sprite = nid.sprite_index;
+    coop_finish_x = nid.x;
+    coop_finish_y = nid.y;
+    coop_finish_angle = nid.angle;
     with (nid)
     {
         instance_destroy();

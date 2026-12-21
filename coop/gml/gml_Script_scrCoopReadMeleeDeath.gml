@@ -1,6 +1,5 @@
-// Client: DEATH_MELEE (96, from scrCoopMeleePuppet) - an enemy on the host reached this player. The death goes
-// through the game's own bullet-hit code: an enemy bullet is spawned against the player from the enemy's side,
-// so blood and objPlayerDead work as usual (the death pose is a shot one, not a melee one).
+// DEATH_MELEE (96) uses the game's projectile collision path for blood and objPlayerDead.
+// The death hook substitutes the pose selected for this melee attack.
 var r, ex, ey, dtype, p, d, b;
 r = external_call(global.coop_f_ri);
 ex = external_call(global.coop_f_rf);
@@ -16,6 +15,11 @@ if (p == noone) { p = instance_find(objPlayerBiker, 0); }
 if (p == noone) { p = instance_find(objPlayerGriffin, 0); }
 if (p == noone || !instance_exists(p))
 {
+    exit;
+}
+if (dtype != 4 && (point_distance(ex,ey,p.x,p.y) > 80 || collision_line(ex,ey,p.x,p.y,objSolid,1,1) || collision_line(ex,ey,p.x,p.y,objDoorV,1,1)))
+{
+    external_call(global.coop_f_log,"discarded melee beyond reach or cover");
     exit;
 }
 d = point_direction(ex, ey, p.x, p.y);

@@ -16,6 +16,11 @@ if (test_auto == 3)
 {
     external_call(global.coop_f_log, "test: host received CORPSE");
 }
+if (coop_pending_finish > 0)
+{
+    coop_pending_finish -= 1;
+    global.coop_guest_kills += 1;
+}
 b = instance_create(px, py, objDeadBody);
 ds_map_add(coop_ent_skip, b, 1);
 b.sprite_index = spr;

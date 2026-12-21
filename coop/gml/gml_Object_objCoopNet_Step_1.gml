@@ -1,10 +1,15 @@
 // Begin Step: no game object uses it, so the network state is applied before any game logic runs.
 var st, t, proto, ver, nm, fr, r_done, old_actor;
 st = external_call(global.coop_f_state);
-if (global.coop_claim_time > 0)
+if (coop_thaw)
 {
-    global.coop_claim_time -= 1;
-    if (global.coop_claim_time == 0) { scrCoopClearClaim(); }
+    coop_thaw = 0;
+    with (objCoopPuppet) { p_seen_ms = other.coop_clock; }
+    with (objCoopEnt) { last_update_ms = other.coop_clock; }
+}
+if (!global.coop_frozen && global.coop_claim_time > 0)
+{
+    if (external_call(global.coop_f_time) >= global.coop_claim_time) { scrCoopClearClaim(); }
 }
 global.coop_role = external_call(global.coop_f_role);
 if (st != last_state)
@@ -31,6 +36,27 @@ if (st != last_state)
     }
     if (st != 3)
     {
+        scrCoopPause(-1,0);
+        global.coop_syncing = 0;
+        global.coop_latency = 0;
+        global.coop_loss = 0;
+        global.coop_jitter = 0;
+        coop_last_ps = -1;
+        if (last_state == 3 && st == 1 && coop_pending_finish && object_exists(coop_finish_obj))
+        {
+            // A lost guest must not delete an enemy halfway through a finish or a shield grab.
+            old_actor = instance_create(coop_finish_x,coop_finish_y,coop_finish_obj);
+            old_actor.angle = coop_finish_angle;
+            old_actor.sprite_index = coop_finish_sprite;
+            old_actor.type = coop_finish_type;
+            old_actor.reload = 480;
+            global.done = 0;
+            with (objLevelComplete) { instance_destroy(); }
+            external_call(global.coop_f_log,"restored interrupted finish");
+        }
+        coop_pending_finish = 0;
+        global.coop_story = "";
+        global.coop_scene = "";
         scrCoopClearClaim();
         global.coop_partner = "";
         global.coop_host_room = -1;
@@ -75,6 +101,7 @@ if (st != 3 && global.coop_client_floor)
 }
 if (st == 3)
 {
+    scrCoopNetTick();
     external_call(global.coop_f_poll);
 }
 t = external_call(global.coop_f_next);
@@ -148,6 +175,7 @@ while (t >= 0)
     }
     else if (t == 16 && global.coop_role == 2)
     {
+        scrCoopPause(-1,0);
         // ROOM, fields in scrCoopSendRoom order
         global.coop_host_room = external_call(global.coop_f_ri);
         global.coop_host_level = external_call(global.coop_f_ri);
@@ -183,6 +211,50 @@ while (t >= 0)
             coop_dlg_current = -1;
             external_call(global.coop_f_log, "client ready: snapshot in " + room_get_name(room) + " epoch " + string(global.coop_epoch));
         }
+    }
+    else if (t == 10 && global.coop_role == 2)
+    {
+        global.coop_host_kills = external_call(global.coop_f_ri);
+        global.coop_guest_kills = external_call(global.coop_f_ri);
+        global.coop_score = external_call(global.coop_f_ri);
+        global.coop_scene = external_call(global.coop_f_rs);
+        global.coop_story = external_call(global.coop_f_rs);
+    }
+    else if (t == 7)
+    {
+        fr = external_call(global.coop_f_rd);
+        external_call(global.coop_f_begin,8);
+        external_call(global.coop_f_wd,fr);
+        external_call(global.coop_f_end,0);
+    }
+    else if (t == 8)
+    {
+        fr = max(0,coop_clock - external_call(global.coop_f_rd));
+        if (global.coop_latency > 0) { global.coop_jitter += (abs(fr - global.coop_latency) - global.coop_jitter) * 0.25; }
+        global.coop_latency = fr;
+        coop_peak = max(coop_peak,fr);
+    }
+    else if (t == 122 && global.coop_active && global.coop_role == 1)
+    {
+        scrCoopSwing();
+    }
+    else if (t == 123 && global.coop_role == 2)
+    {
+        ds_map_clear(global.coop_repair);
+        coop_repaired = 0;
+        coop_audit_serial = external_call(global.coop_f_ri);
+    }
+    else if (t == 124 && global.coop_role == 2 && global.coop_active)
+    {
+        if (external_call(global.coop_f_ri) == coop_audit_serial) { scrCoopAudit(); }
+    }
+    else if (t == 125 && global.coop_active)
+    {
+        scrCoopPause(external_call(global.coop_f_ri),1);
+    }
+    else if (t == 126 && global.coop_active)
+    {
+        if (external_call(global.coop_f_ri) == global.coop_life) { scrCoopRevive(0); }
     }
     else if (t == 32)
     {
@@ -249,7 +321,7 @@ while (t >= 0)
     {
         // REQ_RESTART (client -> host) / RESTART (host -> client): restart only if this PC's player is dead too.
         r_done = external_call(global.coop_f_ri);
-        if (r_done == room && global.coop_active && (global.coop_role == 1) == (t == 114) && !instance_exists(objPlayer))
+        if (r_done == room && global.coop_active && (global.coop_role == 1) == (t == 114) && !instance_exists(objPlayer) && instance_exists(objPlayerDead))
         {
             scrCoopRestartBoth();
         }
@@ -318,8 +390,18 @@ while (t >= 0)
     {
         scrCoopReadMeleeDeath();
     }
+    if (coop_thaw) { exit; }
     t = external_call(global.coop_f_next);
 }
+if (global.coop_active && ready_room == room && (!global.coop_syncing || global.coop_frozen) && keyboard_check_pressed(vk_f9))
+{
+    if (global.coop_frozen || (instance_exists(objEffector) && !objEffector.next && !objEffector.fade && !instance_exists(objMaskMenu)))
+    {
+        scrCoopPause(!coop_vote,0);
+    }
+}
+if (coop_thaw) { exit; }
+if (global.coop_frozen) { exit; }
 // Co-op floor state. coop_active gates every co-op patch in the game's own code.
 global.coop_active = 0;
 if (st == 3)
@@ -409,6 +491,10 @@ if (st == 3)
         if (global.coop_active && room == global.coop_host_room && ready_room != room && global.coop_host_epoch > 0 && !global.coop_wait_restart)
         {
             global.coop_epoch = global.coop_host_epoch;
+            // PSTATE may arrive a round trip before the entities. Only a complete
+            // baseline makes the new floor ready for interactions.
+            global.coop_syncing = 1;
+            coop_audit_serial = -1;
             scrCoopBeginFloor(17);
             external_call(global.coop_f_wi, room);
             external_call(global.coop_f_end, 1);
@@ -460,6 +546,7 @@ if (global.coop_active && room == rmSecretSewer && global.hardmode == 1 && ready
 {
     scrCoopJones();
 }
+if (global.coop_active && ready_room == room && !global.coop_syncing) { scrCoopTeam(keyboard_check(vk_f6)); }
 if (global.coop_active && test_auto && test_auto != 19)
 {
     scrCoopTestAuto();

@@ -1,6 +1,6 @@
 // Host, called INSIDE with(<entity>) from scrCoopSendEnts (self = entity, other = objCoopNet).
 // Marks the entity as alive this pass and, unless it is a static corpse on a non-refresh pass, sends
-// ENT (64): room i, nid i, mode i, spr i, legspr i, w4(x, y, img, angle), w4(xscale, yscale, alpha, legimg).
+// ENT (64): room i, nid i, serial i, baseline i, mode i, spr i, legspr i, w4(x, y, img, angle), w4(xscale, yscale, alpha, legimg).
 // argument0 mode (1 walker with legs, 2 knocked out, 3 corpse, 4 plain sprite, 5 floor weapon), argument1 leg
 // sprite or -1 (modes 2 and 5: object index), argument2 drawing angle, argument3 leg frame (mode 5: ammo).
 // Only entities whose look changed since the last send go out each pass; everything is re-sent on refresh passes
@@ -29,6 +29,8 @@ else
 scrCoopBeginFloor(64);
 external_call(global.coop_f_wi, room);
 external_call(global.coop_f_wi, id);
+external_call(global.coop_f_wi, global.coop_serial);
+external_call(global.coop_f_wi, other.coop_snapshot);
 external_call(global.coop_f_wi, argument0);
 external_call(global.coop_f_wi, sprite_index);
 external_call(global.coop_f_wi, argument1);

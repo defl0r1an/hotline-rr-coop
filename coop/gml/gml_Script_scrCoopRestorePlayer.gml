@@ -15,6 +15,8 @@ if (instance_exists(objMaskMenu))
     exit;
 }
 body = instance_find(objPlayerMouse, 0);
+if (!instance_exists(body)) { body = instance_find(objPlayerBiker,0); }
+if (!instance_exists(body)) { body = instance_find(objPlayerGriffin,0); }
 if (body == noone || !instance_exists(body))
 {
     if (instance_exists(objPlayerDead) || instance_exists(objPlayer)) { global.coop_restore = 0; }
@@ -43,6 +45,13 @@ if (global.coop_restore == 2)
 }
 else
 {
+    if (body.object_index != objPlayerMouse)
+    {
+        body.ammo = global.coop_restore_ammo;
+        global.coop_restore = 0;
+        external_call(global.coop_f_log,"resume: restored special actor " + object_get_name(body.object_index));
+        exit;
+    }
     weapon = global.coop_restore_weapon;
     body.sprite_index = sprPWalkUnarmed;
     body.image_index = 0;

@@ -5,6 +5,21 @@ if (cfg_windowed)
     window_set_fullscreen(false);
 }
 global.coop_wait_restart = 0;
+coop_last_ps = -1;
+coop_seen = 0;
+coop_gap = 0;
+coop_audit_at = 0;
+coop_audit_serial = -1;
+global.coop_syncing = 0;
+coop_stats_at = 0;
+coop_pending_finish = 0;
+coop_vote = 0;
+coop_peer_vote = 0;
+coop_rescue = 0;
+coop_boss_wait = 0;
+global.coop_actor = -1;
+ds_map_clear(global.coop_repair);
+ds_map_clear(global.coop_versions);
 scrCoopClearClaim();
 global.coop_saved_kind = 0;
 global.coop_resume_offer = 0;

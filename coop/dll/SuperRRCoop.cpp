@@ -91,6 +91,7 @@ Bytes g_msg;            // message being built
 bool g_msg_open = false;
 Bytes g_batch[2];       // per-channel batch for this frame
 std::deque<Bytes> g_rx; // messages handed to GML
+bool g_frozen = false;  // game thread only
 Bytes g_cur;            // current message being read
 size_t g_cur_pos = 0;
 long long g_last_out = 0, g_last_in = 0;
@@ -696,14 +697,28 @@ GMEXPORT double coop_poll() {
     return (double)n;
 }
 
+GMEXPORT double coop_wall() { return (double)GetTickCount64(); }
+
+GMEXPORT double coop_freeze(double enabled) {
+    g_frozen = enabled != 0;
+    if (g_state != ST_CONNECTED) g_rx.clear();
+    return 1;
+}
+
 GMEXPORT double coop_next() {
-    if (g_rx.empty()) {
+    auto next = g_rx.begin();
+    // Keep gameplay messages in order while the world is deactivated. Let votes,
+    // room changes, and measurement echoes reach the controller immediately.
+    if (g_frozen) {
+        while (next != g_rx.end() && (*next)[0] > 16 && (*next)[0] != 125) ++next;
+    }
+    if (next == g_rx.end()) {
         g_cur.clear();
         g_cur_pos = 0;
         return -1;
     }
-    g_cur = std::move(g_rx.front());
-    g_rx.pop_front();
+    g_cur = std::move(*next);
+    g_rx.erase(next);
     g_cur_pos = 1;
     return g_cur[0];
 }

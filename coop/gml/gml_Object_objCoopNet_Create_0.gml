@@ -1,6 +1,35 @@
 // Persistent co-op controller: pumps SuperRRCoop.dll every frame and draws the status overlay.
-// Protocol 5 adds host reservations for shared pickups and finishes.
-coop_proto = 5;
+// Protocol 6: reliable swing samples, checkpoint actors, world audits and team controls.
+coop_proto = 6;
+coop_clock = external_call(global.coop_f_time);
+coop_sample = coop_clock;
+coop_ping_at = 0;
+coop_last_ps = -1;
+coop_seen = 0;
+coop_gap = 0;
+coop_ticks = 0;
+coop_peak = 0;
+coop_had_swat = 0;
+coop_frozen_at = 0;
+coop_thaw = 0;
+coop_audit_at = 0;
+coop_repaired = 0;
+coop_pending_finish = 0;
+coop_finish_obj = -1;
+coop_finish_type = -1;
+coop_finish_sprite = -1;
+coop_finish_x = 0;
+coop_finish_y = 0;
+coop_finish_angle = 0;
+coop_audit_serial = -1;
+coop_stats_at = 0;
+coop_vote = 0;
+coop_peer_vote = 0;
+coop_rescue = 0;
+coop_boss_wait = 0;
+coop_last_story = "!";
+coop_qa_jitter = 0;
+coop_qa_phase = -1;
 peer_key = "";
 peer_hello = 0;
 coop_test_loadout = 0;

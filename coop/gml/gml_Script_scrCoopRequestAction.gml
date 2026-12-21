@@ -9,6 +9,7 @@ if (global.coop_role == 1)
     return point_distance(x,y,pick.x,pick.y) < 64;
 }
 if (global.coop_role != 2) { return 0; }
+if (global.coop_syncing) { return 1; }
 if (global.coop_grant == noone && global.coop_claim != noone) { return 1; }
 obj = objWeapon;
 if (op >= 3) { obj = objKnockedOut; }
@@ -35,7 +36,7 @@ for (k = 0; k < n; k += 1)
     global.coop_claim = pick.coop_nid;
     global.coop_claim_body = id;
     global.coop_claim_action = op;
-    global.coop_claim_time = 180;
+    global.coop_claim_time = external_call(global.coop_f_time) + 3200;
     scrCoopSendClaim(71,global.coop_claim,op,global.coop_claim_seq);
     return 1;
 }

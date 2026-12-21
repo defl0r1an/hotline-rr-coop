@@ -651,3 +651,45 @@ sends the client back to menu.
   Verified twelve production entries with UTMT, both archives against _work/game and _work/game_client,
   and all eight pre-test profile hashes. See _dist/RC3_checks. The campaign suite ran before the last
   Biker outcome change. Room 142 was then tested on both branches. No real VPN or continuous hand play.
+- 2026-12-21 — Local 1.2.0 work, GML protocol 6. Rebuild both data.win and DLL (coop_freeze and
+  coop_wall exports). Added reliable guest melee, attacker-specific mask and energy, bounded straight
+  bullet catch-up, a cover check, timed reservations, sequenced doors, 4.2 s authoritative baselines,
+  and game RTT/jitter/update gap metrics. Quiet tests support -HostFPS, -ClientFPS and -Jitter.
+  The first 60/22 race run actually achieved around 22 on both, so use 15 for the slower side.
+- 2026-12-21 — F9 vote/any-player resume, F6 help, partner arrow, Tab counters, story text, Biker
+  and Griffin checkpoints. On scripted encounters the host can recover beside a living guest after
+  2.5 s. Found GMS defers instance_activate_all until the event ends. Skip the thaw frame to avoid a
+  false ROOM -1. -Stress (rejoin-20261221-140104-145) checked both revives, no frame advance or
+  room reset, mask IDs, missing weapon, extra ghost and guest score. -Campaign with -ClientFPS 15
+  -Jitter -LossPct 7 passed 76/76 (rejoin-20261221-140148-245). Added special mask frame capture
+  and custom slot fallback afterwards. Tests are scripted, not continuous play or two PCs.
+- 2026-12-21 — Quiet mixed-FPS runs with 25-400 ms each way and 7-10% unreliable loss.
+  Encounters 13/13 (140631-120), including host recovery vs Biker. Jacket loss (142007-072)
+  and panther bite with shared restart (142051-538) passed separately. The simultaneous-action
+  probe now injects restart before processing incoming events. Race (141223-511) and slow-host
+  stress (141405-441) passed. Confirmed a moving guest shot, separate from the punch. Rejoin
+  (141531-715) and mid-dialogue reconnect (141725-922) passed. On interrupted guest execution,
+  restore the downed enemy instead of awarding a kill (141856-358). The host tracks one pending
+  guest finish on its current floor. Moved the shot step diagnostic to the private test patch.
+- 2026-12-21 — Rebuilt protocol 6 (99 co-op entries, 93 hooks), decompiled 28 release entries,
+  copied the two binaries to _work/game_client. Normal Tiger finish/pickup/throw (142348-123)
+  and the 15 FPS host stress rerun (142544-328) passed. Added a private -PauseDrop probe to check
+  host thaw and special actor ammunition after a disconnect during a vote-approved pause.
+- 2026-12-21 — First 15 FPS host campaign (142651-671) caught early client readiness in
+  rmHideout. The partner was visible 77 ms before the two janitors arrived in the reliable
+  snapshot. Added SYNCING FLOOR until the baseline end for this epoch. Defer guest claims,
+  exit requests, revives, pause requests and the floor assertion until then.
+- 2026-12-21 — Repeated -Campaign -HostFPS 15 -Jitter -LossPct 10 on the synchronized build
+  (143224-813). Passed 76/76 at 15/22 median host/guest FPS. Confirmed each guest QA floor
+  follows the first complete baseline in the same epoch. In room 144, received both janitors
+  after 865 ms. The first run with the faster host was 21/15. Reports in _dist/v1_2_0_checks.
+- 2026-12-21 — Verified -PauseDrop in 139 with the slower guest (143729-572) and 145 with the
+  slower host (143809-860). The host thawed on disconnect without a frame advance, then both
+  special actors rejoined with the one round saved before the pause. Rebuilt and verified 33
+  entries in _work/verify_v120_final, including the snapshot gates. Test-only input probes absent.
+- 2026-12-21 — Verified -Races again after the snapshot gate (143917-317) at 24/15 FPS,
+  10% loss and 13-39 ms between inputs. Packaged both v1_2_0 archives in _dist, checked the
+  110 full and 2 update entries, ZIP CRC, SHA256 against both work copies and unchanged original
+  data.win. Eight profile files matched their initial hashes. Local only, no publication.
+- 2026-12-21 — Rechecked -Encounters -Chapters 143 -HostFPS 15 -Jitter -LossPct 10 on the
+  final code (144047-789). Guest manhole, both janitors, guest ladder and return to 143 passed.

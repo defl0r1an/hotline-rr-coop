@@ -1,6 +1,6 @@
 // Client: ask the host to use exit argument0 (REQ_EXIT 112: room i, exit instance id i - room-placed exits have
 // the same id on both PCs). 60-frame cooldown while the player stays on it.
-if (global.coop_exit_cd > 0)
+if (global.coop_syncing || global.coop_exit_cd > 0)
 {
     exit;
 }

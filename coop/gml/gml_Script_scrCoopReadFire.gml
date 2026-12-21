@@ -12,6 +12,8 @@ ang = external_call(global.coop_f_rf);
 fr = external_call(global.coop_f_rf);
 xs = external_call(global.coop_f_rf);
 ys = external_call(global.coop_f_rf);
+var fire_mask;
+fire_mask = external_call(global.coop_f_ri);
 if (!global.coop_active || r != room || !object_exists(obj))
 {
     exit;
@@ -40,8 +42,23 @@ if (argument0 == 82 && test_auto == 3)
 {
     external_call(global.coop_f_log, "test: client received host projectile " + object_get_name(obj));
 }
+// Advance only straight player bullets over empty space. The native collision event
+// must still resolve every impact, including intervening doors, glass and bosses.
+if (argument0 == 80 && obj == objBullet && spd > 0 && spd <= 48 && fr == 0)
+{
+    var steps, nx, ny;
+    steps = min(5,floor(global.coop_latency * 0.5 / global.coop_tick_ms));
+    repeat (steps)
+    {
+        nx = px + lengthdir_x(spd,dir);
+        ny = py + lengthdir_y(spd,dir);
+        if (collision_line(px,py,nx,ny,objSolid,0,1) || collision_line(px,py,nx,ny,objDoorV,0,1) || collision_line(px,py,nx,ny,objGlassPanelH,0,1) || collision_line(px,py,nx,ny,objEnemy,0,1) || collision_line(px,py,nx,ny,objBoss,0,1) || collision_line(px,py,nx,ny,objKnockedOut,0,1) || collision_line(px,py,nx,ny,objMiscEnemy,0,1) || collision_line(px,py,nx,ny,objSwat,0,1) || collision_line(px,py,nx,ny,objPanther,0,1)) { break; }
+        px = nx;
+        py = ny;
+    }
+}
 b = instance_create(px, py, obj);
-ds_map_add(global.coop_net_ids, b, 1);
+ds_map_add(global.coop_net_ids, b, 100 + clamp(fire_mask,0,27));
 b.direction = dir;
 b.speed = spd;
 b.image_angle = ang;

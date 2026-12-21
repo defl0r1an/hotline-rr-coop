@@ -155,6 +155,7 @@ if (room == 111)
     if (instance_exists(objBoss2) && objBoss2.state == 3 && qa_event == 0)
     {
         external_call(global.coop_f_log,"QA engaged");
+        if (global.coop_life > 0) { external_call(global.coop_f_log,"QA Biker resumed"); }
         qa_event = 1;
     }
 }

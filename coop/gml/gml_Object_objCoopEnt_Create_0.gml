@@ -3,6 +3,7 @@
 image_speed = 0;
 nid = -1;
 stale = 0;
+last_update_ms = external_call(global.coop_f_time);
 mode = 4;
 t_x = x;
 t_y = y;

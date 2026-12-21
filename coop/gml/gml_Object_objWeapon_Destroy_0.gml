@@ -10,7 +10,7 @@ if (global.coop_role == 2 && !global.coop_netdestroy && ds_map_exists(global.coo
     external_call(global.coop_f_wi, room);
     external_call(global.coop_f_wi, coop_nid);
     external_call(global.coop_f_end, 1);
-    ds_map_add(global.coop_gone, coop_nid, 1);
+    ds_map_add(global.coop_gone, coop_nid, external_call(global.coop_f_time));
     ds_map_delete(global.coop_ents, coop_nid);
     ds_map_delete(global.coop_net_ids, id);
 }

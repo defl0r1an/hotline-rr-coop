@@ -12,7 +12,8 @@ dir = external_call(global.coop_f_rf);
 spd = external_call(global.coop_f_rf);
 ang = external_call(global.coop_f_rf);
 fr = external_call(global.coop_f_rf);
-external_call(global.coop_f_rf);
+var throw_mask;
+throw_mask = clamp(external_call(global.coop_f_rf),0,27);
 external_call(global.coop_f_rf);
 if (global.coop_role != 1 || !global.coop_active || r != room || (obj != objWeaponThrow && obj != objThrowingWeapon))
 {
@@ -23,7 +24,7 @@ if (test_auto == 3)
     external_call(global.coop_f_log, "test: host received THROW " + object_get_name(obj));
 }
 b = instance_create(px, py, obj);
-ds_map_add(global.coop_net_ids, b, 1);
+ds_map_add(global.coop_net_ids, b, 100 + throw_mask);
 b.image_index = img;
 b.direction = dir;
 b.speed = spd;

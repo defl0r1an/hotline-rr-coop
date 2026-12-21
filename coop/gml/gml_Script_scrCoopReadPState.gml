@@ -23,13 +23,27 @@ lt = external_call(global.coop_f_rf);
 var checkpoint_ammo, checkpoint_weapon;
 checkpoint_ammo = external_call(global.coop_f_rf);
 checkpoint_weapon = external_call(global.coop_f_ri);
+var r_skin, r_power, r_serial, r_life;
+r_skin = external_call(global.coop_f_ri);
+r_power = external_call(global.coop_f_ri);
+r_serial = external_call(global.coop_f_ri);
+r_life = external_call(global.coop_f_ri);
 global.coop_ps_in += 1;
 if (!global.coop_active || r != room || k < 0 || k > 2 || (k != 0 && !sprite_exists(spr)) || (lspr >= 0 && !sprite_exists(lspr)))
 {
     // A delayed update from another room must not remove the current partner.
     exit;
 }
-if (global.coop_role == 1 && peer_hello && peer_key != "" && ready_room == room && (k == 2 || (k == 1 && o == objPlayerMouse && checkpoint_weapon != -999)))
+if (coop_last_ps >= 0 && r_serial > coop_last_ps) { coop_gap += r_serial - coop_last_ps - 1; }
+coop_last_ps = r_serial;
+coop_seen += 1;
+if (coop_seen >= 60)
+{
+    global.coop_loss = round(100 * coop_gap / (coop_seen + coop_gap));
+    coop_seen = 0;
+    coop_gap = 0;
+}
+if (global.coop_role == 1 && peer_hello && peer_key != "" && ready_room == room && (k == 2 || (k == 1 && ((o == objPlayerMouse && checkpoint_weapon != -999) || o == objPlayerBiker || o == objPlayerGriffin))))
 {
     global.coop_saved_key = peer_key;
     global.coop_saved_kind = k;
@@ -45,12 +59,18 @@ if (global.coop_role == 1 && peer_hello && peer_key != "" && ready_room == room 
     }
 }
 pup = instance_find(objCoopPuppet, 0);
-if (pup == noone)
+if (!instance_exists(pup))
 {
     pup = instance_create(px, py, objCoopPuppet);
     external_call(global.coop_f_log, "partner puppet created in " + room_get_name(room));
 }
 pup.stale = 0;
+pup.p_seen_ms = external_call(global.coop_f_time);
+pup.p_skin = clamp(r_skin,0,11);
+pup.p_face = external_call(global.coop_f_ri);
+pup.p_face_frame = external_call(global.coop_f_rf);
+pup.p_power = r_power;
+pup.p_life = r_life;
 if (k == 2 && pup.p_kind != 2)
 {
     external_call(global.coop_f_log, "partner died in " + room_get_name(room));
@@ -72,7 +92,8 @@ pup.p_left = lft;
 pup.p_legspr = lspr;
 pup.p_legimg = limg;
 pup.p_legdir = ldir;
-pup.p_mask = m;
+pup.p_mask = clamp(m,0,27);
 pup.p_maskon = mon;
 pup.p_thr = thr;
 pup.p_light = lt;
+pup.ammo = checkpoint_ammo;

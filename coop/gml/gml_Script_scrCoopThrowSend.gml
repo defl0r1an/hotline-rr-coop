@@ -1,6 +1,6 @@
 // Client, called INSIDE with(<local objWeaponThrow / objThrowingWeapon>): THROW (83) to the host, which throws
 // the real one (it can knock down / kill its enemies). Fields: room i, obj i, img i, ammo d, hotalpha f,
-// decadenced i, w4(x, y, direction, speed), w4(image_angle, friction, 0, 0).
+// decadenced i, w4(x, y, direction, speed), w4(image_angle, friction, mask, 0).
 // objThrowingWeapon does not have objWeaponThrow's ammo/hotalpha/decadenced, so they are sent as 0.
 if (objCoopNet.test_auto == 3)
 {
@@ -23,5 +23,5 @@ else
     external_call(global.coop_f_wi, 0);
 }
 external_call(global.coop_f_w4, x, y, direction, speed);
-external_call(global.coop_f_w4, image_angle, friction, 0, 0);
+external_call(global.coop_f_w4, image_angle, friction, global.maskindex, 0);
 external_call(global.coop_f_end, 1);
