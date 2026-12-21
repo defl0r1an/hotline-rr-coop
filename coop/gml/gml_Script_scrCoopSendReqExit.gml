@@ -5,7 +5,7 @@ if (global.coop_exit_cd > 0)
     exit;
 }
 global.coop_exit_cd = 60;
-external_call(global.coop_f_begin, 112);
+scrCoopBeginFloor(112);
 external_call(global.coop_f_wi, room);
 external_call(global.coop_f_wi, argument0);
 external_call(global.coop_f_end, 1);

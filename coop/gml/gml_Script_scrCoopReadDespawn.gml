@@ -3,7 +3,16 @@
 var r, nid, g;
 r = external_call(global.coop_f_ri);
 nid = external_call(global.coop_f_ri);
-if (global.coop_role != 2 || r != room || !ds_map_exists(global.coop_ents, nid))
+if (global.coop_role != 2 || r != room)
+{
+    exit;
+}
+// A reliable removal can beat an older motion packet, including the first update for this id.
+if (!ds_map_exists(global.coop_gone, nid))
+{
+    ds_map_add(global.coop_gone, nid, 1);
+}
+if (!ds_map_exists(global.coop_ents, nid))
 {
     exit;
 }

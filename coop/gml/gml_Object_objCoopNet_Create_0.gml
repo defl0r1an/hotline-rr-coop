@@ -1,6 +1,10 @@
 // Persistent co-op controller: pumps SuperRRCoop.dll every frame and draws the status overlay.
-// Message types (protocol 2): 1 HELLO, 2 WELCOME, 3 REJECT, 16 ROOM (host floor), 32 PSTATE (player look).
-coop_proto = 2;
+// Protocol 5 adds host reservations for shared pickups and finishes.
+coop_proto = 5;
+peer_key = "";
+peer_hello = 0;
+coop_test_loadout = 0;
+coop_jones = -100;
 coop_modver = "29.10.0";
 last_state = -1;
 var s;
@@ -42,8 +46,21 @@ if (global.coop_state == 0)
 }
 external_call(global.coop_f_log, "objCoopNet created in " + room_get_name(room) + ", role " + string(global.coop_role) + ", state " + string(global.coop_state));
 sent_room = -2;
+ready_room = -1;
+coop_snapshot = 0;
 sent_done = 0;
+sent_morgue = 0;
 coop_dlg_current = -1;
+coop_dlg_id = noone;
+coop_phone_state = -1;
+coop_dlg_sprite = -1;
+coop_dlg_first = "";
+coop_dlg_second = "";
+// Ordinary floors use this controller as the conversation renderer.
+phonex = 0;
+blackx = -15;
+sprite = 1297;
+coop_test_phase = 0;
 coop_leaving = 0;
 // test_level=<first floor room> in coop.ini: the host enters that level by itself once a partner is connected
 // (unattended testing only).

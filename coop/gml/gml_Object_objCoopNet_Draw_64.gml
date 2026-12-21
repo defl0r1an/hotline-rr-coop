@@ -1,5 +1,15 @@
 // Draw GUI: small co-op status line while a session exists (the CO-OP submenu shows it in its own style).
 var txt, yy;
+if (global.coop_active && global.coop_role == 2 && !instance_exists(objEffectorHouse))
+{
+    with (objPhone)
+    {
+        if (called == 1 && answered == 0)
+        {
+            draw_sprite(sprArrow, 0, x - view_xview[0], y - view_yview[0] - 12);
+        }
+    }
+}
 if (instance_exists(objTitleNew))
 {
     if (objTitleNew.level == 2)
@@ -7,12 +17,27 @@ if (instance_exists(objTitleNew))
         exit;
     }
 }
-if (instance_exists(objPhoneConversation))
+if (global.coop_active && instance_exists(objPhoneConversation))
 {
     if (!instance_exists(objEffectorHouse) && !instance_exists(objDizzy))
     {
+        sprite = objPhoneConversation.sprite;
+        dialoguefont = 7;
+        if (global.language == 1)
+        {
+            dialoguefont = 8;
+        }
+        else if (global.dialoguestyle == 0)
+        {
+            dialoguefont = 44;
+        }
         scrDrawConversation();
     }
+}
+else
+{
+    phonex = 0;
+    blackx = -15;
 }
 if (global.coop_state == 0 && global.coop_notice_time <= 0)
 {

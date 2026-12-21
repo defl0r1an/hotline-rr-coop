@@ -11,6 +11,8 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include <enet/enet.h>
 #include <windows.h>
+#include <objbase.h>
+#pragma comment(lib, "ole32.lib")
 #include <iphlpapi.h>
 #ifndef SIO_UDP_CONNRESET
 #define SIO_UDP_CONNRESET _WSAIOW(IOC_VENDOR, 12)
@@ -328,12 +330,18 @@ void worker_main() {
                 case ENET_EVENT_TYPE_DISCONNECT:
                     if (ev.peer != peer) break;  // a rejected extra connection
                     peer = nullptr;
+                    // A host keeps its socket open for rejoining. Never deliver simulated lag
+                    // packets or queued gameplay from the previous peer to the next one.
+                    delayed.clear();
                     {
                         int prev = g_state.load();
                         std::string why = reason_text(ev.data);
                         logf("partner disconnected (%s)", why.c_str());
                         if (is_host) {
                             g_state = ST_HOSTING;
+                            std::lock_guard<std::mutex> lk(g_mu);
+                            g_out.clear();
+                            g_in.clear();
                         } else {
                             bool refused = ev.data == RS_DATA_MISMATCH || ev.data == RS_PROTO_MISMATCH || ev.data == RS_FULL;
                             set_error(prev == ST_CONNECTING && ev.data == 0 ? "no answer from host" : why);
@@ -395,6 +403,7 @@ void send_batch(int ch) {
     o.flags = ch == 0 ? ENET_PACKET_FLAG_RELIABLE : 0;
     if (ch == 1 && o.data.size() > kMaxPayload) o.flags |= ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT;
     std::lock_guard<std::mutex> lk(g_mu);
+    if (g_state != ST_CONNECTED) return;
     g_out.push_back(std::move(o));
 }
 
@@ -408,6 +417,21 @@ int g_init_calls = 0;
 
 // How many times coop_init ran in this process: 1 on the first boot, more after each game_restart.
 GMEXPORT double coop_boot_count() { return g_init_calls; }
+
+// Boot-time game RNG repeats across fresh copies. Use a per-install label, independent of the save slot.
+static void ensure_player_id() {
+    const std::string ini = g_dir + "coop.ini";
+    char id[64] = {};
+    GetPrivateProfileStringA("coop", "player_id", "", id, sizeof(id), ini.c_str());
+    if (*id) return;
+    GUID value = {};
+    wchar_t text[40] = {};
+    if (FAILED(CoCreateGuid(&value)) || !StringFromGUID2(value, text, 40) ||
+        !WideCharToMultiByte(CP_UTF8, 0, text, -1, id, sizeof(id), nullptr, nullptr) ||
+        !WritePrivateProfileStringA("coop", "player_id", id, ini.c_str())) {
+        logf("Could not save player_id. Same-floor resume disabled.");
+    }
+}
 
 // Starts the worker on first call; later calls (after game_restart) just return the version.
 GMEXPORT double coop_init(const char* logdir) {
@@ -428,6 +452,7 @@ GMEXPORT double coop_init(const char* logdir) {
         return 0;
     }
     logf("SuperRRCoop.dll api %d, exe dir %s", (int)kApiVersion, g_dir.c_str());
+    ensure_player_id();
     g_stop = false;
     g_worker = std::thread(worker_main);
     g_inited = true;

@@ -56,4 +56,4 @@ with (objPlayerDead)
 }
 objEffector.next = 1;
 objEffector.fade = 1;
-external_call(global.coop_f_log, "host: leaving " + room_get_name(room) + " for room " + string(tr.nextroom) + " (partner's exit or host dead)");
+external_call(global.coop_f_log, "host: leaving " + room_get_name(room) + " for room " + string(objEffector.nextroom) + " (partner's exit or host dead)");

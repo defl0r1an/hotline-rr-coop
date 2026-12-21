@@ -6,7 +6,7 @@ if (objCoopNet.test_auto == 3)
 {
     external_call(global.coop_f_log, "test: client reports THROW " + object_get_name(object_index));
 }
-external_call(global.coop_f_begin, 83);
+scrCoopBeginFloor(83);
 external_call(global.coop_f_wi, room);
 external_call(global.coop_f_wi, object_index);
 external_call(global.coop_f_wi, image_index);

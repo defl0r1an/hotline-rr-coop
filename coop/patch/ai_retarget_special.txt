@@ -11,7 +11,7 @@
 @objCEO.Step.0 full
 @objEFatGunner.Step.0 full
 @objInspector.Step.0 full
-@objBoss1Down.Step.0 full
+# Its execution replaces the host body. Keep stock local proximity checks for this scripted finish.
 @objEDodger.Step.0 full
 @objEDodgerG.Step.0 full
 @objEHideM16.Step.0 full
@@ -23,3 +23,4 @@
 @objHobo.Step.0 keepguards
 @objWaiter.Step.0 keepguards
 @objWaiterStationary.Step.0 keepguards
+@objVan.Step.0 full

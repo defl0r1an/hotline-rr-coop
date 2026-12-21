@@ -2,7 +2,7 @@
 // scrPlayerShieldDieDogBite), in the killing enemy's context. Retargeted enemies decide some kills by the distance
 // to their target, which may be the partner's puppet: when the puppet is the nearer one and the host's body is out of
 // reach, the partner dies on their own PC (DEATH_MELEE 96) and the host is spared. Returns 1 when redirected.
-var coop_q, coop_h, coop_i;
+var coop_q, coop_h, coop_i, dtype;
 if (!global.coop_active || global.coop_role != 1)
 {
     return 0;
@@ -35,22 +35,14 @@ if (coop_h != noone)
 if (coop_q.coop_hit_cd <= 0)
 {
     coop_q.coop_hit_cd = 60;
-    external_call(global.coop_f_begin, 96);
+    scrCoopBeginFloor(96);
     external_call(global.coop_f_wi, room);
+    // At bite time the attacker can still have its walk sprite.
     dtype = 0;
-if (sprite_index == sprPantherAttack || sprite_index == sprPantherHitback)
-{
-    dtype = 3;
-}
-else if (object_index == objDogPatrol || sprite_index == sprDogBite)
-{
-    dtype = 2;
-}
-else if (sprite_index == sprEAttackKnife)
-{
-    dtype = 1;
-}
-external_call(global.coop_f_w4, x, y, dtype, 0);
+    if (object_index == objPanther) { dtype = 3; }
+    else if (object_index == objDogPatrol || object_index == objDogPatrolOld) { dtype = 2; }
+    else if (sprite_index == sprEAttackKnife) { dtype = 1; }
+    external_call(global.coop_f_w4, x, y, dtype, 0);
     external_call(global.coop_f_end, 1);
     external_call(global.coop_f_log, "host: " + object_get_name(object_index) + " killed the partner (redirected death)");
 }

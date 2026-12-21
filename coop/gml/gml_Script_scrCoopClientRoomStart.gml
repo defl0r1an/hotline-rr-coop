@@ -4,7 +4,10 @@ if (!instance_exists(objEffector))
 {
     exit;
 }
+global.coop_client_floor = 1;
 global.coop_netdestroy = 1;
+with (objVan) { instance_destroy(); }
+with (objVanBottom) { instance_destroy(); }
 with (objEnemy)
 {
     instance_destroy();
@@ -29,6 +32,16 @@ with (objPanther)
 {
     instance_destroy();
 }
+with (objPrisoner) { instance_destroy(); }
+with (objPlayerBoss) { instance_destroy(); }
+with (objJanitor) { instance_destroy(); }
+with (objBoss1Undead) { instance_destroy(); }
+with (objClubOwner) { instance_destroy(); }
+with (objSushiGuy) { instance_destroy(); }
+with (objDoctorPatrol) { instance_destroy(); }
+with (objBodyguardCrawl) { instance_destroy(); }
+with (objBossgun) { instance_destroy(); }
+with (objPantherCrawl) { instance_destroy(); }
 with (objSwat)
 {
     instance_destroy();

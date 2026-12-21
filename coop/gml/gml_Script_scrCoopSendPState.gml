@@ -1,6 +1,6 @@
 // Every End Step on a co-op floor (called by objCoopNet): how this PC's player looks right now.
 // PSTATE (32): room i, kind i (0 hidden, 1 body, 2 corpse), obj i, spr i, legspr i, mask i, maskon i, throwidx i,
-//              w4(x, y, img, ang), w4(left, xscale, yscale, alpha), w4(legimg, legdir, light, 0).
+//              w4(x, y, img, ang), w4(left, xscale, yscale, alpha), w4(legimg, legdir, light, ammo), weapon i.
 // The player instance is recreated after every execution/window/stairs, so it is looked up each frame.
 // variable_local_exists crashes this runner build, so the detailed look is read only from objPlayerMouse and only
 // variables its Create sets (legsprite is assigned in its Draw, so it is derived here with the same rule).
@@ -22,6 +22,9 @@ s_al = 1;
 s_legimg = 0;
 s_legdir = 0;
 s_light = 0;
+var s_ammo, s_weapon;
+s_ammo = 0;
+s_weapon = -123;
 // instance_find can return an instance destroyed earlier this step (the game recreates its player all the
 // time); reading its variables would be a fatal error, so every found id is checked with instance_exists.
 coop_p = noone;
@@ -58,7 +61,7 @@ if (s_kind != 0)
     s_ys = coop_p.image_yscale;
     s_al = coop_p.image_alpha;
 }
-if (s_kind == 1 && (s_obj == objPlayerMouse || s_obj == objPlayerShieldMouse))
+if (s_kind == 1 && (s_obj == objPlayerMouse || s_obj == objPlayerShieldMouse || s_obj == objPlayerMouseHouse))
 {
     s_ang = coop_p.dir;
     s_left = coop_p.left;
@@ -70,6 +73,15 @@ if (s_kind == 1 && (s_obj == objPlayerMouse || s_obj == objPlayerShieldMouse))
     s_legspr = 42;
     if (s_obj == objPlayerMouse)
     {
+        s_ammo = coop_p.ammo;
+        if (global.coop_role == 2 && !instance_exists(objMaskMenu) && s_spr != sprPMaskSlip)
+        {
+            s_weapon = scrCurrentWeaponExt(s_spr);
+        }
+        else
+        {
+            s_weapon = -999;
+        }
         if (coop_p.myspeed == 2.25)
         {
             s_legspr = 43;
@@ -80,7 +92,27 @@ if (s_kind == 1 && (s_obj == objPlayerMouse || s_obj == objPlayerShieldMouse))
         }
     }
 }
-external_call(global.coop_f_begin, 32);
+if (s_kind == 1 && (s_obj == objPlayerBiker || s_obj == objPlayerBikerHouse || s_obj == objPlayerGriffin))
+{
+    s_ang = coop_p.dir;
+    s_left = coop_p.left;
+    s_legimg = coop_p.legindex;
+    s_legdir = coop_p.legdir;
+    s_light = coop_p.light;
+    s_legspr = 256;
+    if (coop_p.myspeed == 2.25) { s_legspr = 257; }
+    if (s_obj == objPlayerGriffin) { s_legspr = 548; }
+}
+if (s_kind == 1 && s_obj == objPlayerHospital)
+{
+    s_ang = coop_p.dir;
+    s_left = coop_p.left;
+    s_legimg = coop_p.legindex;
+    s_legdir = coop_p.legdir;
+    s_legspr = 173;
+    if (coop_p.myspeed == 2.5) { s_legspr = 2783; }
+}
+scrCoopBeginFloor(32);
 external_call(global.coop_f_wi, room);
 external_call(global.coop_f_wi, s_kind);
 external_call(global.coop_f_wi, s_obj);
@@ -91,6 +123,7 @@ external_call(global.coop_f_wi, s_maskon);
 external_call(global.coop_f_wi, s_thr);
 external_call(global.coop_f_w4, s_x, s_y, s_img, s_ang);
 external_call(global.coop_f_w4, s_left, s_xs, s_ys, s_al);
-external_call(global.coop_f_w4, s_legimg, s_legdir, s_light, 0);
+external_call(global.coop_f_w4, s_legimg, s_legdir, s_light, s_ammo);
+external_call(global.coop_f_wi, s_weapon);
 external_call(global.coop_f_end, 0);
 global.coop_ps_out += 1;

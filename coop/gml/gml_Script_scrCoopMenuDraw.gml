@@ -119,6 +119,10 @@ if (level == 2)
     {
         s = "TYPE THE HOST IP - ENTER TO SAVE, ESC TO CANCEL";
     }
+    else if (global.coop_state == 4)
+    {
+        s = "PRESS F8 TO REJOIN THE HOST";
+    }
     else if (global.coop_state == 5 && (global.coop_ip == "127.0.0.1" || global.coop_ip == "localhost"))
     {
         s = "127.0.0.1 IS THIS PC - ENTER THE HOST'S TAILSCALE IP";

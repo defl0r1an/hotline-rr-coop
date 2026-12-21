@@ -5,6 +5,15 @@
 // Projectiles that came from the network are listed in global.coop_net_ids and never sent back.
 if (global.coop_role == 2)
 {
+    // The biker's knife is not a child of objBullet. Resolve collisions only on the host.
+    with (objThrowingKnife)
+    {
+        if (id > other.coop_mark && !ds_map_exists(global.coop_net_ids, id))
+        {
+            scrCoopFireSend(80);
+            instance_destroy();
+        }
+    }
     with (objBullet)
     {
         if (id > other.coop_mark && !ds_map_exists(global.coop_net_ids, id))
@@ -61,7 +70,7 @@ if (global.coop_role == 2)
             {
                 external_call(global.coop_f_log, "test: client reports CORPSE");
             }
-            external_call(global.coop_f_begin, 68);
+            scrCoopBeginFloor(68);
             external_call(global.coop_f_wi, room);
             external_call(global.coop_f_wi, sprite_index);
             external_call(global.coop_f_wf, image_index);
@@ -109,13 +118,6 @@ else if (global.coop_role == 1)
         }
     }
     with (objBottleExplosion)
-    {
-        if (id > other.coop_mark && !ds_map_exists(global.coop_net_ids, id))
-        {
-            scrCoopFireSend(82);
-        }
-    }
-    with (objMolotov)
     {
         if (id > other.coop_mark && !ds_map_exists(global.coop_net_ids, id))
         {

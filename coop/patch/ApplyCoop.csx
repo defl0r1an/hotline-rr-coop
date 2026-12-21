@@ -50,7 +50,27 @@ Data.GameObjects.Add(new UndertaleGameObject
     Depth = 0,
 });
 
-var files = Directory.GetFiles(gmlDir, "*.gml").OrderBy(f => f).ToArray();
+var quietTest = Environment.GetEnvironmentVariable("SUPERRR_QUIET_TEST") == "1";
+var files = Directory.GetFiles(gmlDir, "*.gml")
+    .Concat(quietTest ? Directory.GetFiles(Path.Combine(root,"coop","tests"),"gml_Script_*.gml") : Array.Empty<string>())
+    .OrderBy(f => f).ToArray();
+// The GMS1 compiler silently accepts misspelled asset names as uninitialised instance fields.
+var knownAssets = Data.Sprites.Select(s => s.Name.Content)
+    .Concat(Data.Sounds.Select(s => s.Name.Content))
+    .Concat(Data.GameObjects.Select(s => s.Name.Content))
+    .Concat(Data.Rooms.Select(s => s.Name.Content))
+    .Concat(Data.Scripts.Select(s => s.Name.Content))
+    .Concat(files.Select(f => Path.GetFileNameWithoutExtension(f)).Where(n => n.StartsWith("gml_Script_")).Select(n => n.Substring(11)))
+    .ToHashSet(StringComparer.Ordinal);
+foreach (string path in files.Concat(Directory.GetFiles(hookDir, "*.gml")))
+{
+    var codeText = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(path),
+        @"""[^""]*""|'[^']*'|//[^\r\n]*|/\*[\s\S]*?\*/", " ");
+    foreach (System.Text.RegularExpressions.Match term in System.Text.RegularExpressions.Regex.Matches(codeText,
+        @"\b(?:spr|snd|obj|rm|scr)[A-Z]\w*\b"))
+        if (!knownAssets.Contains(term.Value)) throw new Exception($"Unknown asset {term.Value} in {path}");
+}
+ScriptMessage("Verified asset references in co-op scripts and hooks.");
 // variable_global_exists / variable_local_exists crash this runner build ("trying to index a variable which is
 // not an array"); the game only calls them from its dev console.
 foreach (var f in files.Concat(Directory.GetFiles(hookDir, "*.gml")))
@@ -59,7 +79,15 @@ foreach (var f in files.Concat(Directory.GetFiles(hookDir, "*.gml")))
             throw new Exception(Path.GetFileName(f) + ": do not use variable_*_exists (crashes this runner)");
 var group = new CodeImportGroup(Data) { AutoCreateAssets = true };
 foreach (var f in files)
-    group.QueueReplace(Path.GetFileNameWithoutExtension(f), File.ReadAllText(f));
+{
+    var codeName = Path.GetFileNameWithoutExtension(f);
+    var body = File.ReadAllText(f);
+    if (quietTest && codeName == "gml_Object_objCoopNet_Step_1")
+        body += "\nif (test_auto == 19 && global.coop_state == 3 && peer_hello) { scrCoopCampaign(); }\n";
+    if (quietTest && codeName == "gml_Object_objCoopNet_Create_0")
+        body += "\nqa_command = -1; qa_tick = 0; qa_seen = -1; qa_prev = -1; qa_event = 0; qa_room = -1; qa_wait = 0; qa_tries = 0;\n";
+    group.QueueReplace(codeName, body);
+}
 var r1 = group.Import();
 if (!r1.Successful)
     throw new Exception("Co-op code failed to compile:\n" + r1.PrintAllErrors(false));
@@ -75,7 +103,23 @@ string BoundCode(string objName, string eventName, uint subtype)
 }
 
 var hooks = new CodeImportGroup(Data) { ThrowOnNoOpFindReplace = true };
+// Restoring a spectator is not a new death. Preserve the rest of the original Create event.
+hooks.QueueRegexFindReplace(BoundCode("objPlayerDead", "Create", 0),
+    @"scrAchievementSet\(""First Time\?""\);[\s\S]*?ini_close\(\);",
+    "if (!global.coop_restoring_dead)\n{\n$0\n}");
 hooks.QueueAppend("gml_Script_script458", "\nscrCoopInit();\n");  // global_init ends by bootstrapping co-op
+// Only the isolated test runner requests this variant. The stock runner goes fullscreen before any GML runs.
+if (quietTest)
+{
+    Data.Options.Info &= ~UndertaleOptions.OptionsFlags.FullScreen;
+    Data.GeneralInfo.Info &= ~UndertaleGeneralInfo.InfoFlags.Fullscreen;
+    Data.GeneralInfo.DefaultWindowWidth = 848;
+    Data.GeneralInfo.DefaultWindowHeight = 480;
+    hooks.QueuePrepend(BoundCode("objLanguage", "Create", 0), "audio_master_gain(0);\n");
+    hooks.QueueFindReplace(BoundCode("objSplashScreen", "Create", 0), "window_set_fullscreen(true);", "audio_master_gain(0);");
+    hooks.QueueReplace("gml_Script_script432", "audio_master_gain(0);");
+    ScriptMessage("Quiet test: windowed startup and silent master gain");
+}
 var hookFiles = Directory.GetFiles(hookDir, "*.gml").OrderBy(f => f).ToArray();
 foreach (var f in hookFiles)
 {
@@ -145,12 +189,26 @@ foreach (var line in special)
     var q = parts2[0].Substring(1).Split('.');
     string code = BoundCode(q[0], q[1], uint.Parse(q[2]));
     string src = File.ReadAllText(Path.Combine(root, "decompiled", "CodeEntries", code + ".gml"));
-    string rx = @"\bobjPlayer\.x\b" + NotWrite, ry = @"\bobjPlayer\.y\b" + NotWrite;
+    // Saving a checkpoint must always read the local body, even when the AI is targeting its peer.
+    const string NotCheckpoint = @"(?<!global\.checkpointx = )(?<!global\.checkpointy = )(?<!global\.weaponsprite = )(?<!global\.ammoweapon = )";
+    string rx = NotCheckpoint + @"\bobjPlayer\.x\b" + NotWrite, ry = NotCheckpoint + @"\bobjPlayer\.y\b" + NotWrite;
+    // At 12 px the guard's finish replaces the host body. Only a local approach can commit it.
+    if (q[0] == "objBodyguard")
+    {
+        rx += @"(?!, objPlayer\.y\) < 12)";
+        ry += @"(?!\) < 12)";
+    }
+    if (q[0] == "objPanther")
+    {
+        // Both reach offsets and the actual contact test belong to the attacking player.
+        hooks.QueueFindReplace(code, "with (objPlayer)", "with (global.coop_tinst)");
+        hooks.QueueRegexFindReplace(code, @"\bobjPlayer\)(?= \|\| \(place_meeting| && sprite_index != sprPantherHitback)", "global.coop_tinst)");
+    }
     // Fields this event writes anywhere stay on the host for reads too (e.g. save/restore of persistent).
     var written = System.Text.RegularExpressions.Regex.Matches(src, @"\bobjPlayer\.([A-Za-z_][A-Za-z0-9_]*)\s*[-+*/]?=(?!=)")
         .Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value).Distinct().ToList();
     string keep = string.Join("", written.Select(w => "|" + w + @"\b"));
-    string rf = @"\bobjPlayer\.(?!x\b|y\b" + keep + @")([A-Za-z_][A-Za-z0-9_]*)\b" + NotWrite;
+    string rf = NotCheckpoint + @"\bobjPlayer\.(?!x\b|y\b" + keep + @")([A-Za-z_][A-Za-z0-9_]*)\b" + NotWrite;
     if (System.Text.RegularExpressions.Regex.IsMatch(src, rx)) hooks.QueueRegexFindReplace(code, rx, "global.coop_tx");
     if (System.Text.RegularExpressions.Regex.IsMatch(src, ry)) hooks.QueueRegexFindReplace(code, ry, "global.coop_ty");
     if (System.Text.RegularExpressions.Regex.IsMatch(src, rf)) hooks.QueueRegexFindReplace(code, rf, "global.coop_tinst.$1");

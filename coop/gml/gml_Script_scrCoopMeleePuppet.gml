@@ -24,14 +24,14 @@ if (scrIsSearching(sprite_index))
     sprite_index = scrStopSearch(sprite_index);
 }
 coop_p.coop_hit_cd = 60;
-external_call(global.coop_f_begin, 96);
+scrCoopBeginFloor(96);
 external_call(global.coop_f_wi, room);
 dtype = 0;
 if (object_index == objDogPatrol)
 {
     dtype = 2;
 }
-else if (sprite_index == sprEAttackKnife || sprite_index == sprPantherHitback)
+else if (sprite_index == sprEAttackKnife || sprite_index == sprPantherHitback || sprite_index == sprJonesSprintChainsaw)
 {
     dtype = 1;
 }

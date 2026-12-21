@@ -3,16 +3,33 @@
 // SuperRRCoop.dll is missing, and the game is built with "error on uninitialised variables".
 global.coop_dll = 0;
 global.coop_active = 0;
+global.coop_claim_seq = 0;
+scrCoopClearClaim();
 global.coop_role = 0;
 global.coop_state = 0;
 global.coop_partner = "";
 global.coop_notice = "";
 global.coop_notice_time = 0;
 global.coop_restarting = 0;
+global.coop_client_floor = 0;  // Local AI removed. Only a game restart can safely leave this world offline.
+global.coop_epoch = 0;
+global.coop_host_epoch = 0;
+global.coop_wait_restart = 0;
+global.coop_restoring_dead = 0;
+global.coop_restore = 0;
+global.coop_saved_kind = 0;
+global.coop_saved_key = "";
+global.coop_resume_offer = 0;
+global.coop_transit_obj = noone;
+global.coop_transit_ammo = 0;
+global.coop_previous_room = -1;
+global.coop_ladder_ready = 0;
+global.coop_lift_entry = noone;
 global.coop_exit_cd = 0;
 global.coop_spec_t = 0;  // frames a dead player has been spectating the living partner (objPlayerDead camera)  // client: frames until it may ask the host to use an exit again
 global.coop_restart_cd = 0;  // frames until R may send / start a co-op restart again
 global.coop_restart_ok = 0;  // set while scrCoopRestartBoth runs objEffector's R handler past the co-op gate
+global.coop_restart_sent = -1;
 global.coop_ents = ds_map_create();
 global.coop_net_ids = ds_map_create();
 global.coop_netdestroy = 0;  // set while the network removes a real copy (its Destroy event must not report it)
@@ -75,6 +92,8 @@ if (external_call(global.coop_f_init, "") != 1)
     exit;
 }
 global.coop_dll = 1;
+// This random local label only matches a returning player. It is not a credential.
+global.coop_player_key = external_call(global.coop_f_cfg, "player_id");
 // variable_global_exists crashes in this runner build, so the game globals co-op reads get defaults once per
 // process (first boot only: after game_restart the game's own values must stay).
 global.coop_f_boot_count = external_define(d, "coop_boot_count", dll_cdecl, ty_real, 0);

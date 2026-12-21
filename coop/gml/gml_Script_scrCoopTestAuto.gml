@@ -2,11 +2,114 @@
 // after 2 s it confirms the mask menu, after 10 s the host leaves for the next floor the way stairs do.
 var coop_g, coop_pl, coop_b, coop_k3, coop_w3, coop_t3, coop_b3;
 coop_test_t += 1;
+if (test_auto == 18)
+{
+    if (global.coop_role == 1 && room == rmHouse2Downstairs && coop_test_t == 230)
+    {
+        objEffector.nextroom = rmSecretSewer;
+        objEffector.next = 1;
+        objEffector.fade = 1;
+    }
+    if (room == rmSecretSewer && global.hardmode == 1)
+    {
+        if (coop_test_t == 60 || (coop_test_t mod 180) == 0)
+        {
+            external_call(global.coop_f_log, "test: Jones state " + string(coop_jones) + " at " + string(coop_test_t));
+        }
+        if (instance_exists(objPhoneConversation) && coop_test_phase == 0)
+        {
+            external_call(global.coop_f_log, "test: Jones conversation");
+            coop_test_phase = 1;
+        }
+        if (instance_exists(objPhoneConversation) && global.coop_role == 1 && (coop_test_t mod 55) == 0)
+        {
+            with (objPhoneConversation) { skip = 30; event_perform(ev_mouse, 51); }
+        }
+        if (coop_test_phase == 1 && coop_jones == 2 && global.player_lock == 0 && instance_exists(objPlayerMouse) && !instance_exists(objPhoneConversation) && instance_exists(objCoopPuppet))
+        {
+            external_call(global.coop_f_log, "test: Jones active and input unlocked");
+            coop_test_phase = 2;
+        }
+    }
+}
+if (test_auto == 17)
+{
+    scrCoopTestTransit();
+}
+if (test_auto == 16)
+{
+    scrCoopTestReturn();
+}
+if (test_auto == 12)
+{
+    scrCoopTestDialogue();
+}
+if (test_auto == 13)
+{
+    scrCoopTestPhone();
+}
+if (test_auto == 14)
+{
+    scrCoopTestVan();
+}
+if (test_auto == 15 && global.coop_role == 2 && coop_test_t == 200 && instance_exists(objPlayerMouse))
+{
+    if (my_name == "First")
+    {
+        objPlayerMouse.energie = 0;
+        coop_b15 = instance_create(objPlayerMouse.x - 6, objPlayerMouse.y, objEBullet);
+        ds_map_add(global.coop_net_ids, coop_b15, 1);
+        coop_b15.direction = 0;
+        coop_b15.speed = 8;
+    }
+    if (my_name == "Guest" && global.coop_restore == 0 && !instance_exists(objMaskMenu))
+    {
+        external_call(global.coop_f_log, "test: new player has control");
+    }
+}
+// test_auto=11, level 121: leave a distinctive stationary door and weapon for a rejoining peer.
+if (test_auto == 11 && global.coop_role == 2 && my_name == "First" && coop_test_t == 200 && instance_exists(objPlayerMouse))
+{
+    objPlayerMouse.sprite_index = sprPWalk9mm;
+    objPlayerMouse.ammo = 5;
+    objPlayerMouse.x += 8;
+}
+if (test_auto == 11 && global.coop_role == 1 && coop_test_t == 180)
+{
+    coop_w3 = instance_create(32, 32, objWeapon);
+    coop_w3.image_index = 1;
+    coop_w3.ammo = 6;
+    with (objDoorH)
+    {
+        image_angle = 37;
+        swingspeed = 0;
+        swinger = 0;
+    }
+    external_call(global.coop_f_log, "test: placed reconnect markers");
+}
+if (test_auto == 11 && global.coop_role == 2 && (coop_test_t mod 30) == 0)
+{
+    coop_w3 = instance_nearest(32, 32, objWeapon);
+    coop_g = instance_find(objDoorH, 0);
+    if (instance_exists(coop_g) && instance_exists(coop_w3) && instance_exists(objCoopPuppet) && instance_exists(objCoopEnt))
+    {
+        if (coop_g.image_angle == 37 && coop_w3.x == 32 && coop_w3.y == 32 && coop_w3.ammo == 6 && ds_map_exists(global.coop_net_ids, coop_w3))
+        {
+            external_call(global.coop_f_log, "test: reconnect markers verified");
+        }
+    }
+}
 if (coop_test_t == 120 && instance_exists(objMaskMenu))
 {
     external_call(global.coop_f_log, "test: confirming mask menu");
     with (objMaskMenu)
     {
+        if (other.test_auto == 18)
+        {
+            select = 0;
+            while (select < 26 && global.hardmodemasks[select] == 0) { select += 1; }
+            external_call(global.coop_f_log, "test: hard mask " + string(select));
+        }
         event_perform(ev_keypress, vk_enter);
     }
 }
@@ -75,14 +178,16 @@ if (global.coop_role == 2 && (test_auto == 1 || test_auto == 2) && coop_test_t >
     }
 }
 // test_auto=3 is a safe wire test for M3 part 2. It does not move the player into enemy melee range:
-// the host creates one real weapon, knocked-out enemy and bullet, then the client uses the same Destroy
-// hooks and projectile path as a normal pickup, finish, throw and host-shot would use.
+// The guest approaches before pressing Space, so the host sees the new position before the claim.
 if (global.coop_role == 1 && test_auto == 3 && coop_test_t == 240)
 {
     coop_w3 = instance_create(32, 32, objWeapon);
     coop_w3.image_index = 1;
     coop_w3.ammo = 6;
     coop_k3 = instance_create(48, 32, objKnockedOut);
+    coop_k3.reload = 350;
+    coop_k3.angle = 0;
+    coop_k3.sprite_index = sprEGetUp;
     coop_b3 = instance_create(64, 32, objBullet);
     coop_b3.speed = 0;
     external_call(global.coop_f_log, "test: host created weapon, knocked-out enemy and bullet");
@@ -106,6 +211,11 @@ if (global.coop_role == 2 && test_auto == 3)
         {
             external_call(global.coop_f_log, "test: no replicated weapon to remove");
         }
+    }
+    if (coop_test_t >= 304 && coop_test_t < 320 && instance_exists(objPlayerMouse) && instance_exists(objKnockedOut))
+    {
+        objPlayerMouse.x = objKnockedOut.x;
+        objPlayerMouse.y = objKnockedOut.y;
     }
     if (coop_test_t == 320)
     {
@@ -131,14 +241,23 @@ if (global.coop_role == 2 && test_auto == 3)
             external_call(global.coop_f_log, "test: cannot run execution (player or knocked-out enemy missing)");
         }
     }
-    // objEnemyBash is the normal unarmed execution animation. It needs repeated clicks, with enough frames
-    // between them for its strike animation to return to frame 3. The last click creates objDeadBody.
-    if (coop_test_t == 340 || coop_test_t == 355 || coop_test_t == 370 || coop_test_t == 385)
+    // Both unarmed animations need repeated clicks. Give each strike time to finish.
+    if (coop_test_t >= 340 && coop_test_t <= 430 && ((coop_test_t - 340) mod 15) == 0)
     {
+        if (coop_test_t == 340 && instance_exists(objPlayer))
+            external_call(global.coop_f_log, "test: execution object " + object_get_name(objPlayer.object_index) + " mask " + string(global.maskindex));
         if (instance_exists(objEnemyBash))
         {
             external_call(global.coop_f_log, "test: client continues unarmed execution");
             with (objEnemyBash)
+            {
+                event_perform(ev_mouse, 53);
+            }
+        }
+        if (instance_exists(objPTigerKill))
+        {
+            external_call(global.coop_f_log, "test: client continues Tiger execution");
+            with (objPTigerKill)
             {
                 event_perform(ev_mouse, 53);
             }
@@ -178,6 +297,8 @@ if (test_auto == 4)
             if (coop_t4 != noone)
             {
                 external_call(global.coop_f_log, "test: client steps on the exit " + string(coop_t4));
+                coop_p4.sprite_index = sprPWalk9mm;
+                coop_p4.ammo = 7;
                 coop_p4.x = coop_t4.x;
                 coop_p4.y = coop_t4.y;
             }
@@ -197,10 +318,16 @@ if (test_auto == 4)
     }
     if (room == rmHouse1Upstairs)
     {
+        if (global.coop_role == 2 && coop_test_t == 45 && coop_p4 != noone && instance_exists(coop_p4))
+        {
+            external_call(global.coop_f_log, "test: upstairs loadout " + sprite_get_name(coop_p4.sprite_index) + " ammo " + string(coop_p4.ammo));
+        }
         if ((global.coop_role == 2 && coop_test_t == 200) || (global.coop_role == 1 && coop_test_t == 520))
         {
             if (coop_p4 != noone && instance_exists(coop_p4))
             {
+                // This test needs a lethal hit. The normal player can randomly survive the first bullet.
+                coop_p4.energie = 0;
                 coop_b4 = instance_create(coop_p4.x - 6, coop_p4.y, objEBullet);
                 ds_map_add(global.coop_net_ids, coop_b4, 1);
                 coop_b4.direction = 0;
@@ -339,6 +466,11 @@ if (test_auto >= 7 && test_auto <= 10)
     {
         coop_p7 = noone;
     }
+    // The safe arrival is below the dialogue trigger. Walk the host into range in the mansion fixture.
+    if (test_auto == 9 && room == rmMansionMainHall && global.coop_role == 1 && coop_test_t == 90 && instance_exists(coop_p7))
+    {
+        coop_p7.y = 450;
+    }
     // Then the host dies too and presses R the way a real key press does (every R handler; on boss floors the
     // boss's own): both PCs must restart the floor together.
     if (test_auto == 9 && room != global.level && global.coop_role == 1 && coop_test_t == 600 && coop_p7 != noone && instance_exists(coop_p7))
@@ -374,7 +506,13 @@ if (test_auto >= 7 && test_auto <= 10)
         coop_b7.speed = 2;
         external_call(global.coop_f_log, "test: host dies on purpose");
     }
-    if (global.coop_role == 2 && coop_test_t >= 270 && (coop_test_t mod 30) == 0 && coop_p7 != noone && instance_exists(coop_p7))
+    // Let the partner enter the panther's reach before the host ends the introduction.
+    if (test_auto == 9 && room == rmMansionMainHall && global.coop_role == 1 && coop_test_t >= 200 && coop_test_t < 600 && instance_exists(coop_p7))
+    {
+        coop_p7.x = 224;
+        coop_p7.y = 450;
+    }
+    if (global.coop_role == 2 && (coop_test_t >= 270 || (test_auto == 9 && room == rmMansionMainHall && coop_test_t >= 120)) && (coop_test_t mod 30) == 0 && coop_p7 != noone && instance_exists(coop_p7))
     {
         coop_s7 = external_call(global.coop_f_cfg, "test_target");
         if (coop_s7 == "")
@@ -419,6 +557,11 @@ if (test_auto >= 7 && test_auto <= 10)
                 {
                     coop_x7 = coop_g7.x + lengthdir_x(80, coop_a7);
                     coop_y7 = coop_g7.y + lengthdir_y(80, coop_a7);
+                    if (test_auto == 9 && room == rmMansionMainHall)
+                    {
+                        coop_x7 = coop_g7.x + lengthdir_x(16, coop_a7);
+                        coop_y7 = coop_g7.y + lengthdir_y(16, coop_a7);
+                    }
                     if (collision_circle(coop_x7, coop_y7, 10, objSolid, false, true) == noone && collision_line(coop_g7.x, coop_g7.y, coop_x7, coop_y7, objSolid, false, true) == noone)
                     {
                         coop_p7.x = coop_x7;

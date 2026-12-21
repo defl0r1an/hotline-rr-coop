@@ -27,7 +27,18 @@ else
 global.sranklock = 0;
 global.NotSaved = 1;
 global.shells = 0;
-if (global.level != 148)
+// Trauma is launched by the hospital title without the combat reset walk.
+if (global.level == rmHospitalCutscene || global.level == room152)
+{
+    global.PauseRestart = 0;
+    global.cursurf = 0;
+    if (global.level == room152)
+    {
+        if (!surface_exists(global.surface2[0])) { global.surface2[0] = surface_create(room_width * 3, room_height * 3); }
+        if (!surface_exists(global.surface[0])) { global.surface[0] = surface_create(room_width * 3, room_height * 3); }
+    }
+}
+else
 {
     global.PauseRestart = 1;
 }

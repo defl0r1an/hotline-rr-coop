@@ -35,8 +35,22 @@ if (instance_exists(objEffector))
             exit;  // let the client pick a mask on the first floor before following
         }
         external_call(global.coop_f_log, "following host to room " + string(hr));
+        // Client exits bypass the local Collision_98. Preserve this player's checkpoint before room_goto.
+        if (global.coop_epoch > 0 && instance_exists(objPlayerMouse) && global.deadIgel == 0)
+        {
+            global.weaponsprite = objPlayerMouse.sprite_index;
+            global.ammoweapon = objPlayerMouse.ammo;
+            global.throwindex = objPlayerMouse.throwindex;
+            global.shellssave = global.shells;
+            global.knivessave = global.knives;
+            global.meleeenergiesave = global.meleeenergie;
+            global.sprinttime = objPlayerMouse.alarm[3];
+            global.coolingtime = objPlayerMouse.alarm[1];
+        }
         room_goto(hr);
         exit;
     }
 }
+// Do not carry a lift passenger from a previous chapter through the next reset walk.
+with (objPlayer) { persistent = false; }
 scrCoopEnterLevel(global.coop_host_level, global.coop_host_sequence, global.coop_host_hardmode, global.coop_host_title, global.coop_host_pretitle);

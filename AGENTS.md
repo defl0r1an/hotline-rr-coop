@@ -6,6 +6,8 @@ The user speaks Russian — answer in Russian. Code, comments and identifiers ar
 ## 0. Rules from the user (follow them)
 
 - Work inline yourself. Do **not** spawn sub-agents / parallel workflows: they burned the user's usage limit.
+- Run unattended game tests silently on the secondary monitor without taking focus. Use the quiet harness
+  described in the 2026-12-21 entry below. Do not start a normal fullscreen copy for testing.
 - **Never modify** `Super R-R\` (the user's game) or `_backup_original\` (clean copy of the game). All patching reads
   `_backup_original\data.win` and writes to `_work\`.
 - Do not change Windows security settings yourself (firewall etc.). Give the user the command / script instead
@@ -536,3 +538,116 @@ sends the client back to menu.
     (gitignored, written for the user), while the repo (README, commits, code) is English. Fixed: the body now
     comes from the tracked `docs\RELEASE_NOTES_v1.0.0.md` (`gh release edit v1.0.0 --notes-file ...`), and README
     has a "Releasing" section. Rule: release text lives in the repo, in English; `_dist\` is build output only.
+- 2026-12-21 — Development build after v1.0.0, local only. GML protocol 3 adds a host floor generation
+  to ROOM and messages >=17. READY (17) after local load requests a reliable snapshot of enemies, floor
+  weapons, doors and bodies, plus a resend of FLOOR_DONE and dialogue if applicable. Stale generations are
+  discarded, including pre-restart deaths. On disconnect a stripped client floor returns to the menu, F8
+  rejoins the saved host and the host keeps playing. The DLL drops old queued traffic on peer loss.
+  No restoration of the client's old inventory or position. Both players must update together.
+  * Build via coop/build_all.ps1. 75 code files, 68 hooks. Playable data.win CRC32 4379EC18, SHA256 starts
+    1D6AC36330F9E8C8. Synced both data.win and SuperRRCoop.dll to _work/game_client. UTMT dump verified
+    epoch handling, both phone hooks and unchanged stock splash, language startup and volume handlers.
+  * Local tests now use coop/test_rejoin.ps1 and its -CombatOnly option, or coop/run_test.ps1 for the older
+    scenarios. They patch isolated data.win from the backup with SUPERRR_QUIET_TEST=1, disable startup
+    fullscreen and master gain in that copy, and use TestWindows.cs to place both windows on the second
+    monitor without activation. No second monitor means no auto-launch. Never set the flag in the normal
+    build. The harness backs up and restores the shared profile files and keeps logs under _work/rejoin-*.
+  * Passed 80 ms simulated outbound lag per side and 5% unreliable packet loss. Combat log 090709-673
+    covers host projectile, weapon removal, Tiger execution with corpse and throw. Test mode 3 now clicks
+    the Tiger animation too. Test mode 4 removes random bullet survival only for its two forced deaths.
+    Rejoin log 090751-979 covers abrupt client loss, rejoin on 121 with 9 enemies, door angle 37 and
+    weapon ammo 6, abrupt host loss, F8 event to replacement host, exit denial and 96 -> 97, R blocked
+    while partner alive, then both dead and joint restart with both players alive (epoch 6 -> 7).
+    Not tested on two PCs, over VPN, or mid-dialogue or after FLOOR_DONE. No release published.
+- 2026-12-21 — Local RC2 after the rejoin test build. Do not mix the builds. GML protocol 4 sends a
+  per-install random label generated with CoCreateGuid in the DLL. Each PC keeps its own coop.ini.
+  The original GML RNG produced the same label on clean installs. Labels match returning clients only,
+  they do not authenticate users. A matching client gets its last ordinary player position, mask, weapon
+  and ammo on the same host floor generation, or a spectator if it died. A new player, floor or attempt
+  discards the old checkpoint. The death achievement is guarded during restore. The R gate now requires
+  a fresh dead puppet. The client preserves its weapon checkpoint on floor changes.
+  * FLOOR_DONE (116) supports clearing and then resuming combat on the same map. It also signals the
+    boss return on 96, including fresh joins. The host owns the boss, van, reinforcements, bottles and
+    damage. ENT mode 6 is the van. Hosts send phone status (52), dialogue text and portrait changes,
+    and Jones intro phase (53). Floor detection includes the swapped controllers on 96, 109 and 121.
+    Added guards for stale entities and new handling of unplaced or invalid spawns on 111, 142 and 146.
+    Biker, Griffin, the house player and several bosses send more accurate facing and leg animations.
+  * The private test desktop in coop/TestWindows.cs never switches the input desktop. Continue to run
+    only via coop/test_rejoin.ps1, one scenario at a time, muted, secondary display required. The helper
+    refuses to run beside an existing game. Keep changes outside the original and backup game folders.
+    Use -CombatOnly, -DialogueOnly, -PhoneOnly, -VanOnly, -SpectatorOnly, -ReturnOnly, -JonesOnly,
+    or -TransitOnly -HostLevel 106/141/145 (choose one number). Use no switch for disconnects and R.
+  * Build imported 85 GML files and 79 hooks, plus 43 AI scripts and 19 special events. Normal build
+    CRC32 6BA6E4C4, SHA256 data.win EE921295A71F79BC..., DLL 7C69FC3EA8AF8802... in both work copies.
+    UTMT dump in _work/verify_rc2_release covers 34 entries, including the death guard and unchanged startup,
+    splash and master volume scripts. The quiet test patch is isolated from the playable build.
+  * Runtime evidence in _work/rejoin-20261221-*: 101800-440 Jones hard mode intro, dialogue and
+    combat player unlocked on both sides. 102103-969 reconnect, F8, 96 -> 97, joint restart epoch
+    6 -> 7 with 140 ms artificial delay per direction and 10% unreliable loss. 102257-138 combat,
+    102336-501 dialogue rejoin on cleared floor, 102429-159 actual phone call and 102521-374 van,
+    first wave and matching bottle impact. Other tests default to 80 ms and 5% unreliable packet loss.
+  * 102610-703 spectator with the same ID and fresh guest with a new one. 102726-565 boss return on
+    floor 96 and late join. 102821-118, 102908-664, 102943-834 client-initiated transitions to floors
+    111, 142, 146. For 111 use level 106, not 110. Before scrCoopArrival both PCs had 0 players on 142.
+    These tests ran before the final targeted fix below. The first 31 decompiled entries were identical
+    on comparison with the final build.
+  * 103021-124 exposed a host stall on panther contact. Replaced missing sprPantherAttack and sprDogBite
+    references with attacker type checks in scrCoopRedirectDeath. ApplyCoop now checks the names of
+    sprites, sounds, objects, rooms and scripts in the GML against the loaded game. Use -MansionOnly
+    (103323-377), which asserts the partner death and verifies both sides restart on 136, epoch 7 -> 8.
+    A process staying alive alone did not detect the stall. 104107-420 tested SWAT 119 spawning and a
+    partner death with the host alive, but did not identify which enemy killed the partner.
+  * Local packages only. Run coop/package_release.ps1 -Suffix RC2 for 110 files or add -UpdateOnly for
+    data.win and SuperRRCoop.dll only. Only ship the sample coop.ini on a fresh install. Both zip files
+    validated against disk, original profile 8/8 hashes restored. No firewall change and no publication.
+    Still unverified on separate PCs/VPN, full campaign, simultaneous interactions, boss finishes and
+    human input. Character checkpoint recovery targets the regular player, not every special animation.
+- 2026-12-21 — Quiet two-runner campaign harness (test_rejoin.ps1 -Campaign, -Races, -Encounters).
+  Test-only commands are compiled by ApplyCoop.csx only in the private desktop build. Simulate 100 ms
+  per direction and 5% unreliable packet loss. Scripted floor sweeps use level entry, gates and forced
+  routes with enemy cleanup. This is diagnostic coverage, not a human playthrough. Fixed a lost repeat
+  HELLO after mask selection, temporary reset exits, special controllers and hospital entry, duplicate
+  persistent passengers, the van return spawn, police and mansion arrivals, premature client triggers
+  and restart deduplication. Pre-fix race run rejoin-20261221-111917-351 confirmed two winners on
+  both one weapon and one knocked-out target. Bidirectional bullets and combined restart passed.
+- Protocol 5 reserves a floor target via reliable 71/72/73, scoped to a floor generation and attempt.
+  The original player scripts run after the grant. Destroy hooks commit, cancellation releases the target.
+  Added doctor, club, sushi and mansion NPC replication. Sweep rejoin-20261221-112301-103 passed
+  75/75 checkpoints (27 entries, 39 gates and 9 scripted routes) with no unmatched sampled host IDs.
+  rejoin-20261221-112636-933 passed concurrent pickup/finish, guest pickup, simultaneous fire, exit,
+  deaths and R at 150 ms per direction with 10% loss. A finish is counted during its animation.
+- Encounter probes reproduced a host crash in objBoss2 at first sight. The AI patch cached the old
+  instance across a player replacement. Use the player class for local field reads and leave checkpoint
+  fields on the host. Verified guest shots through Biker, the undead walk and the Jones intro on both
+  copies in rejoin-20261221-113315-837. Added guest biker throwing knife via FIRE, visual via ENT,
+  tested through the CEO and terminal to active Jacket. Driver waits for script phases and uses
+  accelerated timings in several scenes. The van finale and additional scenes need separate verification.
+- 2026-12-21 (RC3) — The 100 ms each way, 5% unreliable loss two-runner driver now checks full Producer,
+  Deadline, Jacket and Jones finales. Fixes include guest knife replication, the van activation target,
+  panther and bodyguard stages, the host's checkpoint loadout during AI retargeting and the special
+  pistol in the mansion. Test logs in rejoin-20261221-115517-219 include the first three, plus Jones.
+  Keep the mansion phone and pistol host-driven. At room 161 the guest now receives the host's completed
+  undead scene in message 116 and applies the original alarm once. Room 163 carries executionx in ROOM.
+  Verified return of control in the morgue, sushi bar and final janitor dialogue in rejoin-20261221-120008-131.
+  The earlier automatic approach to the mansion phone did not trigger it. Check the subsequent runs below.
+- 2026-12-21 — Verified the unmodified proximity check for the mansion phone (both live players must
+  approach), the pistol pickup and balcony scene in rejoin-20261221-120424-728. The same run reproduced
+  a client surface[-1] fatal in objEffectorHouse Draw leaving the janitors. The local guest ladder
+  replaced its body and initiated a fade after the network guard. Route manhole and ladder requests
+  via 112 and the host controller, arm guest ladder only after leaving the spawn. Added return checks
+  on both copies and input timestamps for races. rejoin-20261221-121040-166 passed the Producer finish
+  and guest ladder after the final dialogue. The Producer can die without getting up after knockdown.
+  rejoin-20261221-121158-037 also exercised the guest manhole and return.
+- 2026-12-21 — RC3 campaign passed 76 checkpoints across 65 rooms (27 entries, 40 gate uses, nine scripted
+  switches) in rejoin-20261221-121422-854. Races passed at 150 ms each way, 10% loss, input gaps 21–25 ms
+  in rejoin-20261221-121336-076. rejoin-20261221-121818-697 passed 12 encounters, including the returns
+  from Hideout and Sewer, but a missed knife led to Biker losing in 142. This is a valid alternate outcome.
+  Added the knockdown ghost and wound/door/lift state in 116 on 142. Both outcomes confirmed separately
+  with -Encounters -JacketLoss (rejoin-20261221-122458-079) and -Encounters -Chapters 141
+  (rejoin-20261221-122542-929). The win test controls the approach to keep the target within knife reach.
+- 2026-12-21 — Verified guest panther bite, both deaths and synchronized hall restart with -MansionOnly
+  in rejoin-20261221-122804-486. Final RC3 build contains 91 co-op entries and 93 hooks, protocol 5.
+  Final -Encounters pass 13/13 in one session (rejoin-20261221-122938-649, 100 ms each way, 5% loss).
+  Verified twelve production entries with UTMT, both archives against _work/game and _work/game_client,
+  and all eight pre-test profile hashes. See _dist/RC3_checks. The campaign suite ran before the last
+  Biker outcome change. Room 142 was then tested on both branches. No real VPN or continuous hand play.

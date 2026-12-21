@@ -1,4 +1,8 @@
 var d_active, d_cur, d_msg, d_spr, d_l1, d_l2, d_dlg, d_eff;
+if (external_call(global.coop_f_ri) != room)
+{
+    exit;
+}
 d_active = external_call(global.coop_f_ri);
 if (d_active == 1)
 {

@@ -7,10 +7,11 @@ if (test_auto == 3)
 {
     external_call(global.coop_f_log, "test: host received " + string(argument0) + " for " + string(nid) + " room " + string(r));
 }
-if (global.coop_role != 1 || !global.coop_active || r != room || !instance_exists(nid))
+if (global.coop_role != 1 || !global.coop_active || r != room || nid < 100000 || !instance_exists(nid))
 {
     exit;
 }
+if (nid == global.coop_claim) { scrCoopClearClaim(); }
 if (argument0 == 66 && (nid.object_index == objWeapon || nid.object_index == objWeaponThrow || nid.object_index == objSpecificWeapon))
 {
     if (test_auto == 3)

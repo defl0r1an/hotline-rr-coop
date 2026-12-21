@@ -20,13 +20,21 @@ if (argument0 == 80 && global.coop_role != 1)
 {
     exit;
 }
-if (argument0 == 81 && (global.coop_role != 2 || obj != objEBullet))
+if (argument0 == 81 && (global.coop_role != 2 || obj != objEBullet || global.coop_restore > 0))
 {
     exit;
 }
 if (argument0 == 82 && global.coop_role != 2)
 {
     exit;
+}
+// Accept only the projectile families sent by scrCoopSendShots.
+if (argument0 != 81 && obj != objBullet && object_get_parent(obj) != objBullet && obj != objFlame && obj != objExplosion && obj != objExplosionSkippy)
+{
+    if (!(argument0 == 82 && obj == objBottleExplosion) && !(argument0 == 80 && obj == objThrowingKnife))
+    {
+        exit;
+    }
 }
 if (argument0 == 82 && test_auto == 3)
 {
@@ -44,7 +52,7 @@ if (sprite_exists(spr))
 {
     b.sprite_index = spr;
 }
-if (argument0 == 80)
+if (argument0 == 80 && obj != objThrowingKnife)
 {
     coop_heard = 1;  // enemies near the puppet hear the shot (objCoopNet, after the message loop)
 }

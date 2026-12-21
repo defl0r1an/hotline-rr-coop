@@ -20,15 +20,29 @@ al = external_call(global.coop_f_rf);
 limg = external_call(global.coop_f_rf);
 ldir = external_call(global.coop_f_rf);
 lt = external_call(global.coop_f_rf);
-external_call(global.coop_f_rf);
+var checkpoint_ammo, checkpoint_weapon;
+checkpoint_ammo = external_call(global.coop_f_rf);
+checkpoint_weapon = external_call(global.coop_f_ri);
 global.coop_ps_in += 1;
-if (!global.coop_active || r != room)
+if (!global.coop_active || r != room || k < 0 || k > 2 || (k != 0 && !sprite_exists(spr)) || (lspr >= 0 && !sprite_exists(lspr)))
 {
-    with (objCoopPuppet)
-    {
-        instance_destroy();
-    }
+    // A delayed update from another room must not remove the current partner.
     exit;
+}
+if (global.coop_role == 1 && peer_hello && peer_key != "" && ready_room == room && (k == 2 || (k == 1 && o == objPlayerMouse && checkpoint_weapon != -999)))
+{
+    global.coop_saved_key = peer_key;
+    global.coop_saved_kind = k;
+    global.coop_saved_x = px;
+    global.coop_saved_y = py;
+    global.coop_saved_weapon = checkpoint_weapon;
+    global.coop_saved_ammo = checkpoint_ammo;
+    global.coop_saved_mask = m;
+    if (test_auto == 11 && checkpoint_weapon == 28 && checkpoint_ammo == 5 && coop_test_loadout == 0)
+    {
+        coop_test_loadout = 1;
+        external_call(global.coop_f_log, "test: stored pistol 5 at " + string(round(px)) + "," + string(round(py)));
+    }
 }
 pup = instance_find(objCoopPuppet, 0);
 if (pup == noone)

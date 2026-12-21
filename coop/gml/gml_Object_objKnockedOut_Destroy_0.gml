@@ -7,7 +7,7 @@ if (global.coop_role == 2 && !global.coop_netdestroy && ds_map_exists(global.coo
     {
         external_call(global.coop_f_log, "test: client reports EXECUTE " + string(coop_nid));
     }
-    external_call(global.coop_f_begin, 67);
+    scrCoopBeginFloor(67);
     external_call(global.coop_f_wi, room);
     external_call(global.coop_f_wi, coop_nid);
     external_call(global.coop_f_end, 1);

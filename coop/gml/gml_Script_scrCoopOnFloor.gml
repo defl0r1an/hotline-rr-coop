@@ -1,5 +1,4 @@
-// True while this PC is on a combat floor: a plain objEffector controls the room, or objEffectorHouse in one of
-// the boss rooms (story rooms and Hospital/Instant floors are not supported), and the level's reset walk is over.
+// The reset walk must finish before announcing a room. Only chapter controllers count here.
 // No var locals inside with() and no variable_global_exists: both crash this runner build.
 var coop_i, coop_n, coop_inst;
 if (global.PauseRestart != 0 || room == rmPause)
@@ -18,7 +17,20 @@ for (coop_i = 0; coop_i < coop_n; coop_i += 1)
     {
         return 1;
     }
+    if (coop_inst.object_index == objEffectorHouse && (room == rmAlley || room == rmPoliceHQFloor3 || room == rmPoliceHQFloor3TigerHard || room == rmMansionBalcony || room == rmJanitors || room == rmHideout || room == rmHospitalCutscene))
+    {
+        return 1;
+    }
+    if (coop_inst.object_index == objEffectorHospital && (room == rmHospitalTopFloor || room == rmHospitalEntrance || room == rmMorgue || room == rmMadnessMorgue))
+    {
+        return 1;
+    }
     if (coop_inst.object_index == objEffectorHouse && (room == rmSecretSewer || room == rmPhoneHomUpstairs || room == rmMansionMainHall || room == rmPhoneHomUpstairsBiker))
+    {
+        return 1;
+    }
+    // The game swaps the controller in place at the ringing phone and the two return encounters.
+    if (coop_inst.object_index == objEffectorHouse && (room == rmBuildingFloor4 || room == rmOfficeEntrance || room == rmHouse1Downstairs || room == rmHighballer || room == rmEurogamer || room == rmNoodleShop || room == rmArcadeDownstairs || room == rmPhoneHomEntranceBiker || room == rmBossClubFloor3 || room == rmHotel3))
     {
         return 1;
     }
