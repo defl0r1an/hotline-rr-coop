@@ -709,3 +709,7 @@ sends the client back to menu.
   Verified 13 production entries, absence of the removed scripts in data.win, identical binaries
   in both local copies and both ZIPs, original game hash and eight profile files. Current reports
   in _dist/v1_2_0_checks/protocol7. Earlier full campaign reports are protocol 6 only.
+- 2026-12-22 — Prepared GitHub release v1.2.0 for the user-approved full and update ZIPs.
+  Staged the protocol 7 archives with the same filenames as v1.1.0. Checked SHA-256 against
+  the original package manifest, both binaries against _work/game and the sample configuration.
+  The code matches 3cf3b5f. Versioned download links and hashes are in the tracked release notes.

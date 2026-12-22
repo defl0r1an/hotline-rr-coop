@@ -1,8 +1,11 @@
-# Super R-R Co-op 1.2.0
+Two-player online co-op for Hotline Miami Super R-R 29.10.0 on Windows.
 
-## Installing the local build
+## Install or update
 
-Close the game on both PCs and extract the update next to the executable. Replace both `data.win` and `SuperRRCoop.dll`. Keep your own `coop.ini` on each machine. A clean install uses the full archive. Both players need the same protocol 7 build.
+- **New installation** — extract [the full Windows build (327 MiB)](https://github.com/defl0r1an/hotline-rr-coop/releases/download/v1.2.0/Hotline_Miami_Super_RR_Coop.zip) into a separate folder on each PC.
+- **Existing installation** — close the game on both PCs. Extract [the two-file update (60 MiB)](https://github.com/defl0r1an/hotline-rr-coop/releases/download/v1.2.0/Hotline_Miami_Super_RR_Coop_update.zip) beside the executable on each PC. Replace `data.win` and `SuperRRCoop.dll`. Keep each player's own `coop.ini`.
+
+Both players need v1.2.0 with protocol 7. Replace any earlier test build on both PCs. In **CO-OP**, one player selects **HOST GAME** and the other enters the host's LAN or VPN address and selects **JOIN GAME**.
 
 ## Playing together
 
@@ -37,3 +40,10 @@ With a 15 FPS host and a faster guest, room 144 first reported a partner before 
 Separate tests confirmed that disconnecting before a guest finish restores the downed opponent and that a completed Tiger finish still produces a corpse. The alternate Jacket outcome and the panther bite with a shared floor restart also passed. After a disconnect during a shared pause, the host resumed on the same frame and a rejoining Biker or Griffin recovered the saved ammunition. A repeat of the simultaneous actions after the readiness change passed with 13–39 ms between inputs, at median frame rates of 24/15 and 10% loss.
 
 Tests enter chapters directly, position players, shorten some timers and skip combat between checkpoints. Real VPN play, distinct machines and an uninterrupted manual playthrough remain unverified.
+
+## SHA-256
+
+```text
+d282a8da881d1aa235368b3ebc4c4aa0a46970bfe499a1bb38e965e77dcd771c  Hotline_Miami_Super_RR_Coop.zip
+6cb685a0a5c3fbb71e2d84a20ce86fe4b9a80c31ade547d3158e6c047e766d10  Hotline_Miami_Super_RR_Coop_update.zip
+```

@@ -4,19 +4,17 @@
 
 Each player plays on their own PC with their own camera. The host controls the game flow (level selection, floor transitions); enemies, combat, doors, and dialogues are replicated in real time.
 
-## Version 1.2.0 (local build)
+## Download v1.2.0
+
+[Full Windows build (327 MiB)](https://github.com/defl0r1an/hotline-rr-coop/releases/download/v1.2.0/Hotline_Miami_Super_RR_Coop.zip) · [Two-file update (60 MiB)](https://github.com/defl0r1an/hotline-rr-coop/releases/download/v1.2.0/Hotline_Miami_Super_RR_Coop_update.zip) · [Release notes](https://github.com/defl0r1an/hotline-rr-coop/releases/tag/v1.2.0) · [Инструкция на русском](coop/README_RU.md)
+
+Close the game on both PCs before updating. Extract the update next to the game executable on each PC, replacing `data.win` and `SuperRRCoop.dll`. Keep each player's own `coop.ini`.
 
 Use the same protocol 7 build on both machines. Press **F9** to request a pause or accept your partner's vote. Either player can resume. Hold **Tab** for the host's score and kill counters.
 
 The host now resolves reliable guest melee samples and tracks the attacker's mask for hits. Both players exchange built-in mask variants and special face frames. A custom skin requires the matching slot on both PCs. A reliable world snapshot repairs missing and stale objects and doors every 4.2 seconds. The ping readout measures the game round trip. Loss is estimated from gaps in player updates.
 
-See [1.2.0 notes](docs/RELEASE_NOTES_v1.2.0.md) for limitations and test coverage.
-
-## Previous download (1.1.0)
-
-[Full Windows build](https://github.com/defl0r1an/hotline-rr-coop/releases/download/v1.1.0/Hotline_Miami_Super_RR_Coop.zip) · [Update for existing players](https://github.com/defl0r1an/hotline-rr-coop/releases/download/v1.1.0/Hotline_Miami_Super_RR_Coop_update.zip) · [Release notes](docs/RELEASE_NOTES_v1.1.0.md) · [Инструкция на русском](coop/README_RU.md)
-
-Close the game on both PCs before updating. Extract the update next to the game executable on each PC, replacing `data.win` and `SuperRRCoop.dll`. Keep each player's own `coop.ini`. Both players need the same version.
+See the [1.2.0 notes](docs/RELEASE_NOTES_v1.2.0.md) for limitations and test coverage. [Older releases](https://github.com/defl0r1an/hotline-rr-coop/releases) remain available.
 
 ## Features
 
