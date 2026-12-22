@@ -713,3 +713,6 @@ sends the client back to menu.
   Staged the protocol 7 archives with the same filenames as v1.1.0. Checked SHA-256 against
   the original package manifest, both binaries against _work/game and the sample configuration.
   The code matches 3cf3b5f. Versioned download links and hashes are in the tracked release notes.
+- 2026-12-22 — Published v1.2.0 at 33941b7 as the latest stable GitHub release. Both public
+  downloads returned HTTP 206 for anonymous byte-range requests. The two asset sizes and SHA-256
+  digests match the verified local archives and the English release notes. No gameplay changes.
